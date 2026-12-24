@@ -2147,10 +2147,11 @@
           '<div class="ai-web-wrap">' +
             '<div class="ai-web-status" id="aiWebStatus">' + icon('message', 24) + '<b>Загружаем DeepSeek…</b><span>Нужен интернет. Вход — на сайте DeepSeek; пароль программа не видит.</span>' +
               '<div class="ai-status-actions">' +
-                '<button type="button" class="btn btn-soft btn-sm" data-action="ai-open-google">' + icon('message', 14) + ' Войти через Google</button>' +
+                '<button type="button" class="btn btn-soft btn-sm" data-action="ai-google-inapp">' + icon('message', 14) + ' Войти через Google</button>' +
+                '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-show-window">' + icon('file', 14) + ' Показать окно DeepSeek</button>' +
                 '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-refresh">' + icon('refresh', 14) + ' Обновить окно</button>' +
               '</div>' +
-              '<span class="ai-status-hint">Кнопка Google откроет DeepSeek в браузере: если Google там уже авторизован, вход займёт один клик. Если окно всё ещё грузится, попробуйте «Обновить окно».</span>' +
+              '<span class="ai-status-hint">Вход остаётся в этом окне: кнопка нажмёт «Войти с помощью Google» на странице DeepSeek. Если появится проверка hCaptcha, решите её — откроется обычный вход Google в отдельном окне приложения.</span>' +
             '</div>' +
             '<webview id="deepseekView" class="ai-webview" src="https://chat.deepseek.com/" partition="persist:deepseek" allowpopups></webview>' +
           '</div>' +
@@ -2193,13 +2194,16 @@
       var wv = document.getElementById('deepseekView');
       var status = document.getElementById('aiWebStatus');
       if (wv && status) {
+        var firstLoadDone = false;
         var showStatus = function (text) {
           var b = status.querySelector('b');
           if (b) b.textContent = text;
           status.hidden = false;
         };
-        wv.addEventListener('did-start-loading', function () { showStatus('Загружаем DeepSeek…'); });
-        wv.addEventListener('did-finish-load', function () { status.hidden = true; });
+        /* Статус-оверлей нужен только для первой загрузки и для ручного «Обновить»:
+           иначе любая навигация входа (Google/hCaptcha) снова закрывает страницу. */
+        wv.addEventListener('did-start-loading', function () { if (!firstLoadDone) showStatus('Загружаем DeepSeek…'); });
+        wv.addEventListener('did-finish-load', function () { firstLoadDone = true; status.hidden = true; });
         wv.addEventListener('did-fail-load', function (e) {
           if (e && e.isMainFrame === false) return;
           showStatus('DeepSeek не загрузился. Проверьте интернет или откройте в браузере.');
@@ -3700,9 +3704,23 @@
       if (Desktop) Desktop.openExternal('https://chat.deepseek.com/').catch(function () { toast('Не удалось открыть браузер.'); });
       else window.open('https://chat.deepseek.com/', '_blank', 'noopener');
     }
-    else if (action === 'ai-open-google') {
-      if (Desktop) Desktop.openExternal('https://chat.deepseek.com/sign_in').catch(function () { toast('Не удалось открыть браузер.'); });
-      else window.open('https://chat.deepseek.com/sign_in', '_blank', 'noopener');
+    else if (action === 'ai-show-window') {
+      var stShow = document.getElementById('aiWebStatus');
+      if (stShow) stShow.hidden = true;
+      var wvShow = document.getElementById('deepseekView');
+      if (wvShow) { try { wvShow.focus(); } catch (e) {} }
+    }
+    else if (action === 'ai-google-inapp') {
+      var stGoogle = document.getElementById('aiWebStatus');
+      if (stGoogle) stGoogle.hidden = true;
+      var wvGoogle = document.getElementById('deepseekView');
+      if (wvGoogle && typeof wvGoogle.executeJavaScript === 'function') {
+        wvGoogle.executeJavaScript("(function(){var all=Array.from(document.querySelectorAll('[role=button],button,a')); var b=all.find(function(e){return (e.innerText||'').trim()==='Войти с помощью Google';}); if(b){b.click();return true;} return false;})()", true).then(function (ok) {
+          if (!ok) toast('Страница входа ещё не готова. Нажмите «Показать окно DeepSeek» и войдите через Google на странице.');
+        }).catch(function () { toast('Не удалось нажать кнопку Google. Нажмите «Показать окно DeepSeek».'); });
+      } else {
+        toast('Нажмите «Войти с помощью Google» в окне DeepSeek.');
+      }
     }
     else if (action === 'ai-refresh') {
       var wvRefresh = document.getElementById('deepseekView');
