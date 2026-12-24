@@ -1,4 +1,4 @@
-/* НаталиОТ — прототип. Интерфейс рабочего места моей госпожи. */
+/* НаталиОТ — интерфейс рабочего места моей госпожи. */
 (function () {
   'use strict';
 
@@ -101,7 +101,7 @@
   var Desktop = (window.NataliDesktop && window.NataliDesktop.isDesktop) ? window.NataliDesktop : null;
   var desktopInfo = null;
   var backupList = [];
-  var APP_VERSION_LABEL = Desktop ? (Desktop.version || '0.3.0') : '0.2';
+  var APP_VERSION_LABEL = Desktop ? (Desktop.version || '1.0.0') : '1.0.0';
   var STORE_KEY = 'nataliot-demo-v02';
   var state = null;
   var route = { view: 'dashboard', id: null, query: {} };
@@ -487,7 +487,7 @@
           '<a class="nav-link nav-settings' + (route.view === 'settings' ? ' is-active' : '') + '" href="#/settings"><span class="nav-ico">' + icon('settings', 18) + '</span><span class="nav-text">Настройки</span></a>' +
           '<div class="demo-plate"><span class="demo-dot"></span> Демо-режим · данные вымышленные</div>' +
           '<div class="user-card"><span class="avatar avatar-user">Н</span><span class="user-copy"><b>Наталья</b><span>моя госпожа</span></span></div>' +
-          '<div class="version">' + (Desktop ? 'НаталиОТ · рабочая версия · ' + esc(APP_VERSION_LABEL) : 'НаталиОТ · прототип этапа 1 · 0.2') + '</div>' +
+          '<div class="version">' + (Desktop ? 'НаталиОТ · рабочая версия · ' + esc(APP_VERSION_LABEL) : 'НаталиОТ · веб-версия (PWA) · ' + esc(APP_VERSION_LABEL)) + '</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -1927,7 +1927,7 @@
     var dataWarning = storageBroken && !isDesk
       ? '<div class="settings-warning">' + icon('alert', 16) + ' Браузер запретил локальное хранение. Изменения будут работать до перезагрузки страницы.</div>'
       : '';
-    var versionLabel = isDesk ? 'версия ' + APP_VERSION_LABEL + ' · этап 2' : 'прототип 0.2 · этап 1';
+    var versionLabel = isDesk ? 'версия ' + APP_VERSION_LABEL + ' · этап 2' : 'веб-версия ' + APP_VERSION_LABEL + ' · PWA';
     var storageLine = isDesk
       ? 'Данные лежат на этом компьютере: ' + pluralCount(state.employees.length, 'работник', 'работника', 'работников') + ', ' + ctx.deadlines.length + ' действующих сроков, ' + s.counts.overdue + ' просрочено. Ничего не отправляется в интернет.'
       : 'Данные лежат только в этом браузере (localStorage): ' + pluralCount(state.employees.length, 'работник', 'работника', 'работников') + ', ' + ctx.deadlines.length + ' действующих сроков, ' + s.counts.overdue + ' просрочено. Ничего не отправляется в интернет.';
@@ -1941,7 +1941,7 @@
     var dataNote = isDesk
       ? '<p class="settings-note">Резервные копии лежат в папке данных. Первая копия за день создаётся автоматически перед сохранением изменений. Сброс вернёт учебное предприятие «Медный ручей» и удалит ваши демо-изменения.</p>' +
         (desktopInfo && desktopInfo.statePath ? '<div class="settings-path">' + esc(desktopInfo.statePath) + '</div>' : '')
-      : '<p class="settings-note">Сброс вернёт учебное предприятие «Медный ручей» и удалит ваши демо-изменения. Реальные персональные данные в прототип вносить нельзя.</p>';
+      : '<p class="settings-note">Сброс вернёт учебное предприятие «Медный ручей» и удалит ваши демо-изменения. Реальные персональные данные в веб-версию вносить нельзя.</p>';
     var backupHtml = '';
     if (isDesk) {
       var restoreOptions = (backupList || []).slice(0, 12).map(function (b) {
@@ -1963,7 +1963,7 @@
         : 'Прототип этапа 1. Здесь пока только управление демо-данными и краткая карта того, что уже работает; настоящие настройки компании появятся вместе с Electron-версией.'
     }) + dataWarning +
       '<div class="settings-grid">' +
-        '<section class="panel"><div class="panel-head"><div><div class="panel-kicker">Возможности</div><h2 class="panel-title">Что уже работает</h2></div><span class="soon-badge">' + (isDesk ? 'v' + esc(APP_VERSION_LABEL) : 'прототип') + '</span></div>' +
+        '<section class="panel"><div class="panel-head"><div><div class="panel-kicker">Возможности</div><h2 class="panel-title">Что уже работает</h2></div><span class="soon-badge">' + (isDesk ? 'v' + esc(APP_VERSION_LABEL) : 'PWA') + '</span></div>' +
           '<div class="panel-body"><ul class="check-list">' +
             '<li>' + icon('check', 15) + ' Обзор, допуск, сроки, карточка работника, обучение, медосмотры, СИЗ, СОУТ.</li>' +
             '<li>' + icon('check', 15) + ' Приветствие со слоганом дня, база цитат, гороскоп Девы.</li>' +
@@ -2162,7 +2162,7 @@
         '<div class="ai-head"><div class="ai-brand">' + logoMark(30) + '<div><b>DeepSeek</b><span>официальный чат · ваш вход</span></div></div>' +
           '<button type="button" class="icon-btn" data-action="close-ai" aria-label="Закрыть окно DeepSeek">' + icon('x', 20) + '</button></div>' +
         '<div class="ai-body">' +
-          '<div class="ai-note">' + icon('info', 16) + '<span>В веб-прототипе сайт DeepSeek не разрешает встраивать себя в iframe. Он открывается в соседнем окне. В Electron-версии это будет настоящее окно справа — со своим входом и без хранения вашего пароля программой.</span></div>' +
+          '<div class="ai-note">' + icon('info', 16) + '<span>В веб-версии PWA сайт DeepSeek не разрешает встраивать себя в iframe. Он открывается в соседнем окне. В Electron-версии это будет настоящее окно справа — со своим входом и без хранения вашего пароля программой.</span></div>' +
           '<a class="btn btn-primary ai-open-link" href="https://chat.deepseek.com/" target="_blank" rel="noopener noreferrer">' + icon('message', 16) + ' Открыть DeepSeek <span aria-hidden="true">↗</span></a>' +
           '<div class="ai-step">1. Скопируйте вопрос или краткую сводку. 2. Откройте DeepSeek. 3. Вставьте и спросите.</div>' +
           '<div class="ai-label">Быстрые вопросы</div>' +
@@ -2632,7 +2632,7 @@
       '<section class="panel import-drop-panel">' +
         '<label class="dropzone" id="importDrop" for="importFile">' +
           '<span class="dropzone-icon">' + icon('upload', 26) + '</span>' +
-          '<span><b>Выберите файл</b><span>или перетащите сюда · XLSX, XLS, CSV, JSON, DOCX, PDF</span><small>Файл читается только у вас в браузере и никуда не отправляется. Старый двоичный .doc в веб-прототипе не поддерживается — нужен .docx или PDF.</small></span>' +
+          '<span><b>Выберите файл</b><span>или перетащите сюда · XLSX, XLS, CSV, JSON, DOCX, PDF</span><small>Файл читается только у вас в браузере и никуда не отправляется. Старый двоичный .doc в веб-версии не поддерживается — нужен .docx или PDF.</small></span>' +
           '<input type="file" id="importFile" accept=".xlsx,.xls,.csv,.json,.docx,.doc,.pdf" hidden>' +
         '</label>' +
       '</section>' + preview + importHistoryHtml() +
