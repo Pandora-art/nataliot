@@ -426,6 +426,7 @@
 
   function navGroups(ctx) {
     var s = ctx.summary;
+    var prod = productionOverview(ctx.today);
     return [
       { title: 'Сейчас', items: [
         { id: 'dashboard', label: 'Обзор', icon: 'grid' },
@@ -443,11 +444,11 @@
         { id: 'norms', label: 'Нормы и сроки', icon: 'hardhat' }
       ] },
       { title: 'Производство', items: [
-        { id: 'permits', label: 'Наряды-допуски', icon: 'shield' },
-        { id: 'inspections', label: 'Проверки и обходы', icon: 'clipboard' },
-        { id: 'incidents', label: 'Происшествия', icon: 'alert' },
-        { id: 'equipment', label: 'Оборудование', icon: 'briefcase' },
-        { id: 'risks', label: 'Оценка рисков', icon: 'chart' }
+        { id: 'permits', label: 'Наряды-допуски', icon: 'shield', badge: prod.permits.overdue, tone: 'danger' },
+        { id: 'inspections', label: 'Проверки и обходы', icon: 'clipboard', badge: prod.inspections.overdue, tone: 'danger' },
+        { id: 'incidents', label: 'Происшествия', icon: 'alert', badge: prod.incidents.overdue, tone: 'danger' },
+        { id: 'equipment', label: 'Оборудование', icon: 'briefcase', badge: prod.equipment.overdue, tone: 'danger' },
+        { id: 'risks', label: 'Оценка рисков', icon: 'chart', badge: prod.risks.overdue, tone: 'danger' }
       ] },
       { title: 'Выход', items: [
         { id: 'documents', label: 'Документы и бланки', icon: 'file' },
@@ -561,6 +562,37 @@
     '</section>';
   }
 
+  function productionOverview(today) {
+    var out = {
+      permits: { total: 0, overdue: 0 }, inspections: { total: 0, overdue: 0 },
+      incidents: { total: 0, overdue: 0 }, equipment: { total: 0, overdue: 0 },
+      risks: { total: 0, overdue: 0, high: 0 }
+    };
+    (state.permits || []).forEach(function (p) {
+      out.permits.total++;
+      if (M.permitStatus(p, today).key === 'overdue') out.permits.overdue++;
+    });
+    (state.inspections || []).forEach(function (it) {
+      out.inspections.total++;
+      if (M.inspectionStatus(it, today).key === 'overdue') out.inspections.overdue++;
+    });
+    (state.incidents || []).forEach(function (it) {
+      out.incidents.total++;
+      if (M.incidentStatus(it, today).key === 'overdue') out.incidents.overdue++;
+    });
+    (state.equipment || []).forEach(function (it) {
+      out.equipment.total++;
+      if (M.equipmentStatus(it, today).key === 'overdue') out.equipment.overdue++;
+    });
+    (state.risks || []).forEach(function (it) {
+      out.risks.total++;
+      if (M.riskStatus(it, today).key === 'overdue') out.risks.overdue++;
+      var rk = M.riskScore(it.probability, it.severity).key;
+      if (it.status !== 'closed' && (rk === 'high' || rk === 'critical')) out.risks.high++;
+    });
+    return out;
+  }
+
   function renderDashboard(ctx) {
     var s = ctx.summary;
     var c = s.counts;
@@ -655,9 +687,25 @@
       '<div class="panel-foot"><span class="panel-foot-text">В рабочей версии здесь будет полный журнал: кто, когда и что изменил.</span></div>' +
     '</section>';
 
+    var prod = productionOverview(today);
+    var prodAny = prod.permits.total || prod.inspections.total || prod.incidents.total || prod.equipment.total || prod.risks.total;
+    var prodCards = [
+      { id: 'permits', icon: 'shield', label: 'Наряды-допуски', value: prod.permits.overdue, sub: 'просрочено · всего ' + prod.permits.total },
+      { id: 'inspections', icon: 'clipboard', label: 'Проверки и обходы', value: prod.inspections.overdue, sub: 'просрочено · всего ' + prod.inspections.total },
+      { id: 'incidents', icon: 'alert', label: 'Происшествия', value: prod.incidents.overdue, sub: 'срок истёк · всего ' + prod.incidents.total },
+      { id: 'equipment', icon: 'briefcase', label: 'Оборудование', value: prod.equipment.overdue, sub: 'проверка просрочена · всего ' + prod.equipment.total },
+      { id: 'risks', icon: 'chart', label: 'Оценка рисков', value: prod.risks.overdue, sub: 'срок истёк · высоких ' + prod.risks.high }
+    ].map(function (x) {
+      return '<a class="prod-card' + (x.value ? ' is-danger' : '') + '" href="#/' + x.id + '">' +
+        '<span class="prod-icon">' + icon(x.icon, 18) + '</span><span class="prod-copy"><b>' + x.value + '</b>' +
+        '<span>' + esc(x.label) + '</span><small>' + esc(x.sub) + '</small></span></a>';
+    }).join('');
+    var prodPanel = prodAny ? '<section class="panel prod-panel"><div class="panel-head"><div><div class="panel-kicker">Производство</div><h2 class="panel-title">Оперативный контроль</h2></div></div>' +
+      '<div class="panel-body"><div class="prod-grid">' + prodCards + '</div></div></section>' : '';
+
     return head + alert + dailyStrip(today) + kpis +
       '<div class="dash-grid">' + admissionPanel + lightPanel + '</div>' +
-      '<div class="dash-grid">' + urgentPanel + logPanel + '</div>';
+      '<div class="dash-grid">' + urgentPanel + logPanel + '</div>' + prodPanel;
   }
 
   /* ───────────────────────── Допуск на смену ───────────────────────── */
@@ -1809,6 +1857,16 @@
       lines.push('');
       lines.push('По видам требований:');
       lines = lines.concat(kindLines);
+    }
+    var prod = productionOverview(today);
+    if (prod.permits.total || prod.inspections.total || prod.incidents.total || prod.equipment.total || prod.risks.total) {
+      lines.push('');
+      lines.push('Производственный контроль:');
+      lines.push('- Наряды-допуски: просрочено ' + prod.permits.overdue + ', всего ' + prod.permits.total + '.');
+      lines.push('- Проверки и обходы: просрочено ' + prod.inspections.overdue + ', всего ' + prod.inspections.total + '.');
+      lines.push('- Происшествия: срок истёк ' + prod.incidents.overdue + ', всего ' + prod.incidents.total + '.');
+      lines.push('- Оборудование: проверка просрочена ' + prod.equipment.overdue + ', всего ' + prod.equipment.total + '.');
+      lines.push('- Оценка рисков: срок истёк ' + prod.risks.overdue + ', высоких и критических ' + prod.risks.high + ', всего ' + prod.risks.total + '.');
     }
     lines.push('');
     lines.push('Сформировано в НаталиОТ. Проверьте данные и примите решение по допуску.');

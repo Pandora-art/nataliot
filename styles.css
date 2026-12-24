@@ -1021,3 +1021,18 @@ body.paper-open { overflow: hidden; }
 .permit-form textarea { min-height: auto; }
 .permit-closed-note { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 9px 11px; border-radius: 9px; background: #F1ECE4; color: #6F6357; font-size: 10.5px; line-height: 1.45; }
 @media (max-width: 900px) { .permits-layout { grid-template-columns: 1fr; } }
+
+/* Производственный контроль на обзоре */
+.prod-panel { margin-top: 16px; }
+.prod-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.prod-card { display: flex; align-items: flex-start; gap: 9px; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: #FFFBF5; color: var(--ink-2); text-decoration: none; }
+.prod-card:hover { border-color: var(--copper); }
+.prod-card.is-danger { border-color: #C48772; background: #FBF0EA; }
+.prod-icon { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none; border-radius: 8px; background: #F2E2CE; color: var(--copper-deep); }
+.prod-card.is-danger .prod-icon { background: #F1D5C5; color: #8F3218; }
+.prod-copy { display: block; min-width: 0; }
+.prod-copy b { display: block; color: var(--ink); font-family: var(--font-display); font-size: 23px; font-weight: 500; line-height: 1.05; }
+.prod-copy span { display: block; margin-top: 2px; color: var(--ink-2); font-size: 10px; font-weight: 600; line-height: 1.3; }
+.prod-copy small { display: block; margin-top: 3px; color: var(--muted); font-size: 8.8px; line-height: 1.35; }
+@media (max-width: 1100px) { .prod-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .prod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
