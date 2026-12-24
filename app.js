@@ -2145,7 +2145,13 @@
               '<button type="button" class="icon-btn" data-action="close-ai" aria-label="Закрыть окно DeepSeek">' + icon('x', 20) + '</button>' +
             '</div></div>' +
           '<div class="ai-web-wrap">' +
-            '<div class="ai-web-status" id="aiWebStatus">' + icon('message', 24) + '<b>Загружаем DeepSeek…</b><span>Нужен интернет. Вход — на сайте DeepSeek; пароль программа не видит.</span></div>' +
+            '<div class="ai-web-status" id="aiWebStatus">' + icon('message', 24) + '<b>Загружаем DeepSeek…</b><span>Нужен интернет. Вход — на сайте DeepSeek; пароль программа не видит.</span>' +
+              '<div class="ai-status-actions">' +
+                '<button type="button" class="btn btn-soft btn-sm" data-action="ai-open-google">' + icon('message', 14) + ' Войти через Google</button>' +
+                '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-refresh">' + icon('refresh', 14) + ' Обновить окно</button>' +
+              '</div>' +
+              '<span class="ai-status-hint">Кнопка Google откроет DeepSeek в браузере: если Google там уже авторизован, вход займёт один клик. Если окно всё ещё грузится, попробуйте «Обновить окно».</span>' +
+            '</div>' +
             '<webview id="deepseekView" class="ai-webview" src="https://chat.deepseek.com/" partition="persist:deepseek" allowpopups></webview>' +
           '</div>' +
         '</aside>';
@@ -3693,6 +3699,18 @@
     else if (action === 'ai-open-external') {
       if (Desktop) Desktop.openExternal('https://chat.deepseek.com/').catch(function () { toast('Не удалось открыть браузер.'); });
       else window.open('https://chat.deepseek.com/', '_blank', 'noopener');
+    }
+    else if (action === 'ai-open-google') {
+      if (Desktop) Desktop.openExternal('https://chat.deepseek.com/sign_in').catch(function () { toast('Не удалось открыть браузер.'); });
+      else window.open('https://chat.deepseek.com/sign_in', '_blank', 'noopener');
+    }
+    else if (action === 'ai-refresh') {
+      var wvRefresh = document.getElementById('deepseekView');
+      var aiStatus = document.getElementById('aiWebStatus');
+      if (wvRefresh) {
+        if (aiStatus) { aiStatus.hidden = false; var b = aiStatus.querySelector('b'); if (b) b.textContent = 'Загружаем DeepSeek…'; }
+        try { wvRefresh.reload(); } catch (e) { toast('Не удалось перезагрузить окно DeepSeek.'); }
+      }
     }
     else if (action === 'backup-now') {
       if (Desktop) Desktop.backupNow().then(function (r) {
