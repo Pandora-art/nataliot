@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>НаталиОТ — охрана труда на производстве</title>
+  <meta name="theme-color" content="#6B3E20">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="НаталиОТ">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <div class="boot">
+      <div class="boot-mark">Н</div>
+      <div class="boot-title">НаталиОТ</div>
+      <div class="boot-text">Открываем рабочее место…</div>
+    </div>
+  </div>
+  <div id="modal-root"></div>
+  <div id="ai-root"></div>
+  <div id="paper-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <noscript>
+    <div class="noscript">Для работы программы нужен JavaScript. Включите его в браузере.</div>
+  </noscript>
+  <script src="model.js"></script>
+  <script src="seed.js"></script>
+  <script src="wisdom.js"></script>
+  <script src="docdata.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/mammoth.browser.min.js"></script>
+  <script src="vendor/pdf.min.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "НаталиОТ — охрана труда на производстве",
+  "short_name": "НаталиОТ",
+  "description": "Рабочее место специалиста по охране труда: допуск, сроки, обучение, медосмотры, СИЗ, СОУТ, документы.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./index.html#/dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6EEE3",
+  "theme_color": "#6B3E20",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Обзор", "url": "./index.html#/dashboard", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Сроки", "url": "./index.html#/deadlines", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Документы", "url": "./index.html#/documents", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
