@@ -112,6 +112,8 @@
   var route = { view: 'dashboard', id: null, query: {} };
   var storageBroken = false;
   var toastTimer = null;
+  var formEmployeePicks = {};
+  var FORM_EMPLOYEE_IDS = ['napravlenie', 'ppe-card', 'briefing-journal', 'briefing-intro-journal', 'med-schedule', 'ppe-issue-journal', 'sout-acknowledgement'];
 
   var VIEW_TITLES = {
     dashboard: 'Обзор',
@@ -3096,35 +3098,63 @@
     return value ? esc(M.fmtDate(value)) : '';
   }
 
-  function buildFormSheetRaw(id, emp) {
+  function formUsesEmployees(meta) {
+    return !!meta && (meta.perEmployee || FORM_EMPLOYEE_IDS.indexOf(meta.id) >= 0);
+  }
+
+  function formSortedEmployees() {
+    return state.employees.slice().sort(function (a, b) { return a.fullName.localeCompare(b.fullName, 'ru'); });
+  }
+
+  function defaultFormEmployees(meta) {
+    if (!formUsesEmployees(meta)) return [];
+    var sorted = formSortedEmployees();
+    return meta.perEmployee ? sorted.slice(0, 1) : sorted;
+  }
+
+  function effectiveFormEmployees(meta) {
+    if (!formUsesEmployees(meta)) return [];
+    if (!Object.prototype.hasOwnProperty.call(formEmployeePicks, meta.id)) return defaultFormEmployees(meta);
+    return (formEmployeePicks[meta.id] || []).map(function (id) { return findEmployee(id); }).filter(Boolean);
+  }
+
+  function paperScopedEmployees(scope, list) {
+    if (!Array.isArray(scope)) return list;
+    var ids = {};
+    scope.forEach(function (x) { ids[typeof x === 'string' ? x : x.id] = true; });
+    return list.filter(function (e) { return !!ids[e.id]; });
+  }
+
+  function buildFormSheetRaw(id, emp, scope) {
     var today = M.todayISO();
     if (id === 'napravlenie') {
-      var wp = workplaceOfEmployee(emp);
+      var wp = emp ? workplaceOfEmployee(emp) : null;
       return '<section class="paper-sheet">' + paperMiniHead('НАПРАВЛЕНИЕ № ______', 'на медицинский осмотр') +
         '<p class="ps-p">Работодатель: <b>' + esc(state.company.name) + '</b>.</p>' +
-        '<table class="ps-meta"><tbody><tr><td>Работник</td><td colspan="3">' + esc(emp.fullName) + '</td></tr>' +
-        '<tr><td>Должность</td><td>' + esc(emp.position) + '</td><td>Подразделение</td><td>' + esc(emp.unit) + '</td></tr>' +
-        '<tr><td>Табельный №</td><td>' + esc(emp.personnelNo) + '</td><td>Дата приёма</td><td>' + esc(M.fmtDate(emp.hireDate)) + '</td></tr>' +
-        '<tr><td>Факторы</td><td colspan="3">' + esc(wp ? wp.factors : 'Не указаны — уточнить по рабочему месту') + '</td></tr></tbody></table>' +
+        '<table class="ps-meta"><tbody><tr><td>Работник</td><td colspan="3">' + (emp ? esc(emp.fullName) : '____________________') + '</td></tr>' +
+        '<tr><td>Должность</td><td>' + (emp ? esc(emp.position) : '____________________') + '</td><td>Подразделение</td><td>' + (emp ? esc(emp.unit) : '____________________') + '</td></tr>' +
+        '<tr><td>Табельный №</td><td>' + (emp ? esc(emp.personnelNo) : '____________________') + '</td><td>Дата приёма</td><td>' + (emp ? esc(M.fmtDate(emp.hireDate)) : '____________________') + '</td></tr>' +
+        '<tr><td>Факторы</td><td colspan="3">' + esc(wp ? wp.factors : '____________________') + '</td></tr></tbody></table>' +
         '<p class="ps-p">Направляется для прохождения медицинского осмотра. Вид осмотра: ____________________.</p>' +
         '<p class="ps-p">Дата осмотра: ____________________. Медицинская организация: ____________________.</p>' +
         '<div class="ps-sign"><div>Ответственный за направление: ____________________</div><div>С направлением ознакомлен(а): ____________________</div></div>' +
         '<div class="ps-foot">Черновик. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '. Уточните вид осмотра и требования к медицинской организации.</div></section>';
     }
     if (id === 'ppe-card') {
-      var recs = emp.records.filter(function (r) { return r.kind === 'ppe'; });
+      var recs = emp ? emp.records.filter(function (r) { return r.kind === 'ppe'; }) : [];
       var rows = recs.map(function (r, i) {
         return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.title.replace(/^СИЗ:\s*/, '')) + '</td><td>' + esc(r.norm || '') + '</td><td>' + (r.completedAt ? esc(M.fmtDate(r.completedAt)) : '') + '</td><td>' + (r.validUntil ? esc(M.fmtDate(r.validUntil)) : '') + '</td><td></td></tr>';
       }).join('');
+      if (!rows) rows = paperBlankRows(6, 6);
       return '<section class="paper-sheet">' + paperMiniHead('ЛИЧНАЯ КАРТОЧКА УЧЁТА СИЗ', 'выдача средств индивидуальной защиты') +
-        '<table class="ps-meta"><tbody><tr><td>Работник</td><td colspan="3">' + esc(emp.fullName) + '</td></tr>' +
-        '<tr><td>Должность</td><td>' + esc(emp.position) + '</td><td>Подразделение</td><td>' + esc(emp.unit) + '</td></tr></tbody></table>' +
+        '<table class="ps-meta"><tbody><tr><td>Работник</td><td colspan="3">' + (emp ? esc(emp.fullName) : '____________________') + '</td></tr>' +
+        '<tr><td>Должность</td><td>' + (emp ? esc(emp.position) : '____________________') + '</td><td>Подразделение</td><td>' + (emp ? esc(emp.unit) : '____________________') + '</td></tr></tbody></table>' +
         '<table class="ps-table"><thead><tr><th>№</th><th>Наименование СИЗ</th><th>Норма / пункт ЕТН</th><th>Выдано</th><th>Срок носки до</th><th>Подпись</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         '<div class="ps-sign"><div>Ответственный за выдачу СИЗ: ____________________</div><div>Работник ознакомлен: ____________________</div></div>' +
         '<div class="ps-foot">Черновик. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '. Проверьте нормы и сроки по ЕТН и локальным актам.</div></section>';
     }
     if (id === 'briefing-journal') {
-      var sorted = state.employees.slice().sort(function (a, b) { return a.unit.localeCompare(b.unit, 'ru') || a.fullName.localeCompare(b.fullName, 'ru'); });
+      var sorted = paperScopedEmployees(scope, state.employees).slice().sort(function (a, b) { return a.unit.localeCompare(b.unit, 'ru') || a.fullName.localeCompare(b.fullName, 'ru'); });
       var journalRows = sorted.slice(0, 18).map(function (e, i) {
         var r = e.records.filter(function (x) { return x.kind === 'briefing' && x.completedAt && !/Вводн/i.test(x.title); }).sort(function (a, b) { return a.completedAt < b.completedAt ? 1 : -1; })[0];
         return '<tr><td>' + (i + 1) + '</td><td>' + (r ? esc(M.fmtDate(r.completedAt)) : '') + '</td><td>' + esc(e.fullName) + '</td><td>' + esc(e.position) + '</td><td>' + esc(r ? r.title : 'Повторный') + '</td><td></td><td></td></tr>';
@@ -3140,7 +3170,7 @@
       var year = Number(today.slice(0, 4)) + 1;
       var words = ['медосмотр', 'обучение'];
       var lines = [];
-      state.employees.slice().sort(function (a, b) { return a.fullName.localeCompare(b.fullName, 'ru'); }).forEach(function (e) {
+      paperScopedEmployees(scope, state.employees).slice().sort(function (a, b) { return a.fullName.localeCompare(b.fullName, 'ru'); }).forEach(function (e) {
         var med = e.records.filter(function (r) { return r.kind === 'medical'; })[0];
         var trn = e.records.filter(function (r) { return r.kind === 'training'; })[0];
         var mDue = med ? M.recordDue(med) : null;
@@ -3178,7 +3208,7 @@
     }
     if (id === 'briefing-intro-journal') {
       var introRows = [];
-      state.employees.forEach(function (e) {
+      paperScopedEmployees(scope, state.employees).forEach(function (e) {
         e.records.filter(function (r) { return r.kind === 'briefing' && r.completedAt && /Вводн/i.test(r.title); }).forEach(function (r) { introRows.push({ emp: e, rec: r }); });
       });
       introRows.sort(function (a, b) { return String(b.rec.completedAt).localeCompare(String(a.rec.completedAt)); });
@@ -3193,7 +3223,7 @@
     }
     if (id === 'ppe-issue-journal') {
       var ppeIssue = [];
-      state.employees.slice().sort(function (a, b) { return a.unit.localeCompare(b.unit, 'ru') || a.fullName.localeCompare(b.fullName, 'ru'); }).forEach(function (e) {
+      paperScopedEmployees(scope, state.employees).slice().sort(function (a, b) { return a.unit.localeCompare(b.unit, 'ru') || a.fullName.localeCompare(b.fullName, 'ru'); }).forEach(function (e) {
         e.records.filter(function (r) { return r.kind === 'ppe'; }).forEach(function (r) { ppeIssue.push({ emp: e, rec: r }); });
       });
       var ppeHtml = ppeIssue.map(function (x, i) {
@@ -3263,7 +3293,7 @@
         '<div class="ps-foot">Черновик реестра. Балльная оценка не заменяет расчёт по выбранной методике и утверждённый порядок оценки рисков. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
     }
     if (id === 'sout-acknowledgement') {
-      var ackList = state.employees.slice().sort(function (a, b) { return String(a.unit || '').localeCompare(String(b.unit || ''), 'ru') || a.fullName.localeCompare(b.fullName, 'ru'); });
+      var ackList = paperScopedEmployees(scope, state.employees).slice().sort(function (a, b) { return String(a.unit || '').localeCompare(String(b.unit || ''), 'ru') || a.fullName.localeCompare(b.fullName, 'ru'); });
       var ackHtml = ackList.map(function (e, i) {
         var w = workplaceOfEmployee(e);
         return '<tr><td>' + (i + 1) + '</td><td>' + esc(e.fullName) + '</td><td>' + esc(e.position) + '</td><td>' + esc(e.unit) + '</td><td>' + esc(w ? w.name : '') + '</td><td>' + esc(w ? (w.conditionsClass || '') : '') + '<br><span class="ps-cell-sub">' + esc(w ? (w.factors || '') : '') + '</span></td><td></td><td></td></tr>';
@@ -3277,8 +3307,8 @@
     return '';
   }
 
-  function buildFormSheet(id, emp) {
-    var html = buildFormSheetRaw(id, emp);
+  function buildFormSheet(id, emp, scope) {
+    var html = buildFormSheetRaw(id, emp, scope);
     if (!html) return html;
     var meta = Docs.FORMS.filter(function (f) { return f.id === id; })[0];
     var t = formTemplate(id);
@@ -3293,7 +3323,17 @@
     var formGroups = [];
     Docs.FORMS.forEach(function (f) { if (formGroups.indexOf(f.group) < 0) formGroups.push(f.group); });
     var cards = Docs.FORMS.map(function (f) {
-      var picker = f.perEmployee ? '<select class="form-emp" data-form="' + f.id + '">' + empOptions + '</select>' : '';
+      var picker = '';
+      if (formUsesEmployees(f)) {
+        var chosen = effectiveFormEmployees(f);
+        var pickLabel;
+        if (!Object.prototype.hasOwnProperty.call(formEmployeePicks, f.id)) {
+          pickLabel = f.perEmployee ? (chosen[0] ? 'Работник: ' + chosen[0].fullName : 'Пустой бланк') : 'Все сотрудники';
+        } else if (!chosen.length) pickLabel = 'Пустой бланк';
+        else pickLabel = chosen.length === 1 ? chosen[0].fullName : ('Выбрано: ' + chosen.length);
+        if (pickLabel.length > 34) pickLabel = pickLabel.slice(0, 31) + '…';
+        picker = '<button type="button" class="btn btn-xs btn-ghost form-emp-pick" data-action="pick-form-employees" data-form="' + esc(f.id) + '" title="Выбрать одного или несколько работников; можно оставить пустым">' + icon('users', 13) + ' ' + esc(pickLabel) + '</button>';
+      }
       return '<article class="form-card" data-form-group="' + esc(f.group) + '" data-form-search="' + esc(norm([f.title, f.desc, f.group].join(' '))) + '"><div class="form-icon">' + icon(f.icon || 'file', 20) + '</div>' +
         '<div class="form-card-copy"><div class="form-group">' + esc(f.group) + '</div><h3>' + esc(f.title) + '</h3><p>' + esc(f.desc) + '</p></div>' +
         '<div class="form-card-foot">' + picker + '<button type="button" class="btn btn-xs btn-primary" data-action="build-form" data-form="' + f.id + '">' + icon('file', 13) + ' Сформировать</button></div>' +
@@ -3332,12 +3372,13 @@
     if (!formIds.length) { if (error) error.textContent = 'Отметьте хотя бы одну форму.'; return; }
     var needEmp = Docs.FORMS.filter(function (f) { return formIds.indexOf(f.id) >= 0 && f.perEmployee; }).length > 0;
     if (needEmp && !empIds.length) { if (error) error.textContent = 'Для выбранных форм отметьте хотя бы одного работника.'; return; }
+    var selectedEmployees = empIds.map(function (eid) { return findEmployee(eid); }).filter(Boolean);
     var parts = [];
     formIds.forEach(function (id) {
       var f = Docs.FORMS.filter(function (x) { return x.id === id; })[0];
       if (!f) return;
-      if (f.perEmployee) empIds.forEach(function (eid) { var emp = findEmployee(eid); if (emp) parts.push(buildFormSheet(id, emp)); });
-      else parts.push(buildFormSheet(id, null));
+      if (f.perEmployee) selectedEmployees.forEach(function (emp) { parts.push(buildFormSheet(id, emp, selectedEmployees)); });
+      else parts.push(buildFormSheet(id, null, selectedEmployees));
     });
     if (!parts.length) { if (error) error.textContent = 'Не получилось собрать пакет: проверьте выбор.'; return; }
     openPaper(parts.join(''));
@@ -3956,6 +3997,43 @@
     }
   }
 
+  function openFormEmployeePicker(formId) {
+    var meta = Docs.FORMS.filter(function (f) { return f.id === formId; })[0];
+    if (!meta || !formUsesEmployees(meta)) return;
+    var chosen = effectiveFormEmployees(meta);
+    var chosenIds = {};
+    chosen.forEach(function (e) { chosenIds[e.id] = true; });
+    var rows = formSortedEmployees().map(function (e) {
+      return '<label class="check-row form-pick-row" data-pick-search="' + esc(norm([e.fullName, e.position, e.unit, e.personnelNo].join(' '))) + '">' +
+        '<input type="checkbox" class="form-pick-emp" value="' + esc(e.id) + '"' + (chosenIds[e.id] ? ' checked' : '') + '>' +
+        '<span class="check-box"></span><span class="check-copy"><b>' + esc(e.fullName) + '</b><small>' + esc(e.position) + ' · ' + esc(e.unit) + '</small></span></label>';
+    }).join('');
+    var html = '<div class="modal form-pick-modal" role="dialog" aria-modal="true" aria-labelledby="formPickTitle">' +
+      '<div class="modal-head"><div><div class="panel-kicker">Печатная форма</div><h2 class="modal-title" id="formPickTitle">Работники для формы</h2><div class="panel-kicker">' + esc(meta.title) + '</div></div>' +
+        '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Закрыть выбор работников">' + icon('x', 20) + '</button></div>' +
+      '<div class="modal-body"><p class="settings-text">Отметьте одного или нескольких работников. Если не отмечать никого, форма будет пустой. Для формы по работнику при нескольких отметках сформируется отдельный лист на каждого.</p>' +
+        '<label class="search-field">' + icon('search', 16) + '<input id="formPickSearch" type="search" placeholder="Найти работника: фамилия, должность, подразделение" aria-label="Поиск работника для формы"></label>' +
+        '<div class="form-pick-list">' + (rows || '<div class="table-empty"><b>Работников пока нет</b><span>Пустой бланк всё равно можно сформировать.</span></div>') + '</div>' +
+        '<div class="form-pick-empty table-empty" id="formPickEmpty" hidden><b>Никого не нашли</b><span>Измените запрос.</span></div>' +
+        '<div class="form-pick-bulk"><button type="button" class="btn btn-xs btn-soft" data-action="form-pick-all">Отметить всех</button><button type="button" class="btn btn-xs btn-ghost" data-action="form-pick-clear">Снять всех</button><span class="muted">Никого не отмечено — пустой бланк</span></div>' +
+        '<div class="doc-submit-row"><button type="button" class="btn btn-primary" data-action="form-pick-apply" data-form="' + esc(formId) + '">' + icon('check', 15) + ' Применить выбор</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="close-modal">Отмена</button></div>' +
+      '</div></div>';
+    openModal(html);
+    var search = document.getElementById('formPickSearch');
+    if (search) search.addEventListener('input', function () {
+      var q = norm(search.value);
+      var shown = 0;
+      Array.prototype.forEach.call(document.querySelectorAll('.form-pick-row'), function (row) {
+        var ok = !q || (row.getAttribute('data-pick-search') || '').indexOf(q) >= 0;
+        row.hidden = !ok;
+        if (ok) shown++;
+      });
+      var empty = document.getElementById('formPickEmpty');
+      if (empty) empty.hidden = shown > 0;
+    });
+  }
+
   function bindFormsFilter() {
     var search = document.getElementById('formSearch');
     if (!search) return;
@@ -4169,12 +4247,27 @@
       var formId = el.getAttribute('data-form');
       var meta = Docs.FORMS.filter(function (f) { return f.id === formId; })[0];
       if (!meta) return;
-      var card = el.closest('.form-card');
-      var selEmp = card ? card.querySelector('.form-emp') : null;
-      var emp = selEmp ? findEmployee(selEmp.value) : null;
-      if (meta.perEmployee && !emp) { toast('Выберите работника для формы.'); return; }
-      var sheet = buildFormSheet(formId, emp);
+      var scope = formUsesEmployees(meta) ? effectiveFormEmployees(meta) : null;
+      var sheet = '';
+      if (meta.perEmployee) {
+        sheet = scope && scope.length
+          ? scope.map(function (e) { return buildFormSheet(formId, e, scope); }).join('')
+          : buildFormSheet(formId, null, []);
+      } else {
+        sheet = buildFormSheet(formId, null, scope);
+      }
       if (sheet) openPaper(sheet);
+    }
+    else if (action === 'pick-form-employees') openFormEmployeePicker(el.getAttribute('data-form'));
+    else if (action === 'form-pick-all' || action === 'form-pick-clear') {
+      Array.prototype.forEach.call(document.querySelectorAll('.form-pick-emp'), function (cb) { cb.checked = action === 'form-pick-all'; });
+    }
+    else if (action === 'form-pick-apply') {
+      var pickFormId = el.getAttribute('data-form');
+      var pickedIds = Array.prototype.slice.call(document.querySelectorAll('.form-pick-emp:checked')).map(function (x) { return x.value; });
+      if (pickFormId) formEmployeePicks[pickFormId] = pickedIds;
+      closeModal();
+      render({ keepScroll: true });
     }
     else if (action === 'build-package') buildPackage();
     else if (action === 'print-paper') window.print();

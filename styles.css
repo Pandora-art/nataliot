@@ -1088,6 +1088,15 @@ body.paper-open { overflow: hidden; }
 .forms-filter .search-field { flex: 1 1 260px; max-width: 480px; }
 .forms-filter .select-field select { min-width: 180px; }
 .form-card[hidden], #formsEmpty[hidden] { display: none !important; }
+.form-emp-pick { max-width: 100%; white-space: normal; text-align: left; justify-content: flex-start; }
+.form-pick-modal { width: min(620px, 100%); }
+.form-pick-list { max-height: 48vh; margin: 9px 0 8px; padding: 4px 8px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: #FFFBF5; }
+.form-pick-row { margin: 0; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.form-pick-row:last-child { border-bottom: 0; }
+.form-pick-row[hidden], #formPickEmpty[hidden] { display: none !important; }
+.form-pick-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--muted); font-size: 9.5px; }
+.form-pick-modal .search-field { display: flex; }
+.form-pick-empty { margin-top: 6px; }
 @media (max-width: 1000px) {
   .program-layout { grid-template-columns: 1fr; }
   .program-side { order: -1; }
