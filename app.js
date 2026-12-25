@@ -63,6 +63,11 @@
     return questionBlocks(code).reduce(function (n, b) { return n + (b.items || []).length; }, 0);
   }
 
+  function programLink(code, text) {
+    if (!code || QUESTION_CODES.indexOf(code) < 0) return '';
+    return '<a class="inline-link program-link" href="#/programs/' + encodeURIComponent(code) + '">' + esc(text || ('программа ' + code)) + '</a>';
+  }
+
   function formTemplate(id) {
     if (state && state.templates && state.templates.forms && state.templates.forms[id]) return state.templates.forms[id];
     return { version: 'демо-1', status: 'черновик', source: '', checkedAt: '', history: [] };
@@ -114,6 +119,7 @@
     workers: 'Работники',
     deadlines: 'Сроки',
     training: 'Обучение и инструктажи',
+    programs: 'Программы обучения',
     medical: 'Медосмотры',
     ppe: 'СИЗ',
     sout: 'СОУТ и рабочие места',
@@ -436,6 +442,7 @@
       { title: 'Люди', items: [
         { id: 'workers', label: 'Работники', icon: 'users', badge: state.employees.length, tone: 'neutral' },
         { id: 'training', label: 'Обучение и инструктажи', icon: 'book' },
+        { id: 'programs', label: 'Программы обучения', icon: 'book' },
         { id: 'medical', label: 'Медосмотры', icon: 'heart' },
         { id: 'ppe', label: 'СИЗ', icon: 'hardhat' }
       ] },
@@ -892,7 +899,7 @@
       (rec.completedAt ? 'Событие: ' + esc(M.fmtDate(rec.completedAt)) : 'Событие не отмечено') + ' · ' + recDocument(rec);
     return '<article class="record-row">' +
       '<span class="record-kind kind-' + esc(rec.kind) + '">' + icon(kindIcon(rec.kind), 19) + '</span>' +
-      '<div class="record-body"><div class="record-title">' + esc(rec.title) + (rec.norm ? ' <span class="record-norm">' + esc(rec.norm) + '</span>' : '') + '</div>' +
+      '<div class="record-body"><div class="record-title">' + esc(rec.title) + (rec.kind === 'training' && rec.program ? ' ' + programLink(rec.program, 'текст программы') : '') + (rec.norm ? ' <span class="record-norm">' + esc(rec.norm) + '</span>' : '') + '</div>' +
       '<div class="record-meta">' + subtitle + '</div></div>' +
       '<div class="record-side"><div class="record-due">' + (due ? 'Срок: ' + esc(M.fmtDate(due)) : (rec.completedAt ? 'Закрыто ' + esc(M.fmtDate(rec.completedAt)) : '—')) + '</div>' +
       '<div class="record-status">' + chip + '</div>' + action + '</div>' +
@@ -1060,9 +1067,10 @@
     var rows = list.map(function (d) {
       var workerHref = '#/workers/' + encodeURIComponent(d.subjectId) + '?tab=' + cfg.tab;
       var search = norm([d.subjectName, d.unit, d.title, d.position, d.meta.norm || ''].join(' '));
+      var progCode = d.kind === 'training' && d.meta ? d.meta.program : '';
       return '<tr data-href="' + workerHref + '" data-search="' + esc(search) + '" data-unit="' + esc(d.unit) + '">' +
         '<td><div class="worker-cell"><span class="avatar avatar-sm">' + esc(initials(d.subjectName)) + '</span><span><a class="person-link" href="' + workerHref + '">' + esc(d.subjectName) + '</a><span class="cell-sub">' + esc(d.position) + '</span></span></div></td>' +
-        '<td><div class="cell-title">' + esc(d.title) + '</div><div class="cell-sub">' + esc(d.meta.norm || d.meta.subtitle || d.kindLabel) + '</div></td>' +
+        '<td><div class="cell-title">' + esc(d.title) + (progCode ? ' ' + programLink(progCode, 'текст программы') : '') + '</div><div class="cell-sub">' + esc(d.meta.norm || d.meta.subtitle || d.kindLabel) + '</div></td>' +
         '<td><div class="cell-title">' + (d.completedAt ? esc(M.fmtDate(d.completedAt)) : '<span class="muted">не отмечено</span>') + '</div><div class="cell-sub">' + deadlineDocText(d) + '</div></td>' +
         '<td><div class="due-date">' + esc(M.fmtDate(d.due)) + '</div><div class="cell-sub">цикл ' + d.periodMonths + ' мес.</div></td>' +
         '<td>' + deadlineStatusCell(d) + '</td>' +
@@ -1775,6 +1783,59 @@
     toast(existing ? 'Оценка риска сохранена.' : 'Оценка риска добавлена.');
   }
 
+  function renderPrograms(ctx) {
+    var lib = Docs.TRAINING_PROGRAMS || {};
+    var codes = QUESTION_CODES.filter(function (c) { return !!lib[c]; });
+    if (!codes.length) return pageHead({ eyebrow: 'Справочник', title: 'Программы обучения' }) + emptyState('book', 'Учебные тексты не найдены', 'В этой сборке нет текстов программ.');
+    var code = route.id || route.query.code || codes[0];
+    if (codes.indexOf(code) < 0) code = codes[0];
+    var p = lib[code];
+    var tabs = '<div class="template-programs">' + codes.map(function (c) {
+      return '<a class="template-prog' + (c === code ? ' is-active' : '') + '" href="#/programs/' + encodeURIComponent(c) + '">' +
+        esc(Docs.programTitle(c)) + '<small>' + esc(lib[c].hours) + '</small></a>';
+    }).join('') + '</div>';
+    var sections = (p.sections || []).map(function (sec, i) {
+      return '<section class="program-section">' +
+        '<h3><span>' + (i + 1) + '</span>' + esc(sec.title) + '</h3>' +
+        '<ul class="program-topics">' + (sec.topics || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      '</section>';
+    }).join('');
+    var laws = (p.laws || []).map(function (l) {
+      return '<div class="law-card">' +
+        '<div class="law-name">' + esc(l.name) + '</div>' +
+        '<div class="law-article">' + esc(l.article) + '</div>' +
+        '<blockquote class="law-quote">' + esc(l.quote) + '</blockquote>' +
+        '<a class="law-source" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">Открыть действующий текст ' + icon('arrow-right', 13) + '</a>' +
+      '</div>';
+    }).join('');
+    var idx = codes.indexOf(code);
+    var prev = codes[idx - 1], next = codes[idx + 1];
+    var bottomNav = '<div class="program-bottom-nav">' +
+      (prev ? '<a class="btn btn-ghost btn-sm" href="#/programs/' + encodeURIComponent(prev) + '">← ' + esc(Docs.programTitle(prev)) + '</a>' : '<span></span>') +
+      (next ? '<a class="btn btn-ghost btn-sm" href="#/programs/' + encodeURIComponent(next) + '">' + esc(Docs.programTitle(next)) + ' →</a>' : '<span></span>') +
+    '</div>';
+    return pageHead({
+      eyebrow: 'Справочник · программы обучения',
+      title: 'Программы обучения',
+      subtitle: 'Учебный текст, срок и правовое основание. В карточках работников и протоколах программа А/Б/В теперь открывает этот справочник.',
+      actions: '<a class="btn btn-ghost" href="#/training">' + icon('arrow-left', 15) + ' К обучению</a>'
+    }) + tabs +
+      '<div class="program-layout">' +
+        '<article class="panel program-card">' +
+          '<div class="program-head"><span class="program-code">' + esc(p.code) + '</span>' +
+            '<div><div class="panel-kicker">Текст программы</div><h2 class="program-title">' + esc(p.title) + '</h2>' +
+            '<div class="program-meta"><span>Объём: <b>' + esc(p.hours) + '</b></span><span>Для кого: ' + esc(p.audience) + '</span></div></div>' +
+          '</div>' +
+          '<div class="program-body"><p class="program-intro">' + esc(p.intro) + '</p>' + sections + bottomNav + '</div>' +
+        '</article>' +
+        '<aside class="program-side">' +
+          '<section class="panel program-law-panel"><div class="panel-head"><div><div class="panel-kicker">Статья закона и основание</div><h2 class="panel-title">Правовая основа</h2></div></div>' +
+            '<div class="panel-body">' + laws + '</div></section>' +
+          '<div class="doc-warning">' + icon('info', 16) + '<span>Это учебный конспект НаталиОТ, а не утверждённая программа вашей организации. Перед применением сверьте текст с действующей редакцией и утвердите локальным актом работодателя. Сверка — 25.12.2026.</span></div>' +
+        '</aside>' +
+      '</div>';
+  }
+
   function renderNorms(ctx) {
     var list = positionsList();
     if (!list.length) return pageHead({ title: 'Нормы и сроки', subtitle: 'Справочник должностей пуст.' }) + emptyState('hardhat', 'Нет должностей', 'Добавьте работников — должности появятся в справочнике.');
@@ -1797,7 +1858,7 @@
           '<div class="panel-body"><div class="norms-links">' + nav + '</div></div></aside>' +
         '<section class="panel norms-editor"><div class="panel-head"><div><div class="panel-kicker">' + esc(pos.unit) + '</div><h2 class="panel-title">' + esc(pos.title) + '</h2></div></div>' +
           '<div class="panel-body">' +
-            '<div class="norms-meta"><span>Программа <b>' + esc(pos.program || 'Б') + '</b></span><span>Класс условий <b>' + esc(pos.conditionsClass || '—') + '</b></span><span>Медосмотр <b>' + esc(pos.medicalMonths || '—') + ' мес.</b></span><span>Работников <b>' + staff.length + '</b></span></div>' +
+            '<div class="norms-meta"><span>Программа ' + programLink(pos.program || 'Б', pos.program || 'Б') + '</span><span>Класс условий <b>' + esc(pos.conditionsClass || '—') + '</b></span><span>Медосмотр <b>' + esc(pos.medicalMonths || '—') + ' мес.</b></span><span>Работников <b>' + staff.length + '</b></span></div>' +
             '<form id="normForm" novalidate>' +
               '<input type="hidden" name="positionId" value="' + esc(pos.id) + '">' +
               '<div class="form-grid">' +
@@ -2311,7 +2372,7 @@
                 '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-show-window">' + icon('file', 14) + ' Показать окно DeepSeek</button>' +
                 '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-refresh">' + icon('refresh', 14) + ' Обновить окно</button>' +
               '</div>' +
-              '<span class="ai-status-hint">Вход остаётся в этом окне: кнопка нажмёт «Войти с помощью Google» на странице DeepSeek. Если появится проверка hCaptcha, решите её — откроется обычный вход Google в отдельном окне приложения.</span>' +
+              '<span class="ai-status-hint">Google не разрешает свой вход во встроенном окне. Кнопка откроет Яндекс.Браузер только для шага Google; после успешного входа сессия DeepSeek сама вернётся в это окно. Если вы уже вошли в Google в браузере, подтвердите аккаунт и вернитесь.</span>' +
             '</div>' +
             '<webview id="deepseekView" class="ai-webview" src="https://chat.deepseek.com/" partition="persist:deepseek" allowpopups></webview>' +
           '</div>' +
@@ -2986,7 +3047,7 @@
             '<label class="field"><span>Номер</span><input name="number" type="text" required value="18/26" maxlength="30" placeholder="18/26"></label>' +
             '<label class="field"><span>Место проведения</span><input name="place" type="text" maxlength="120" value="г. Санкт-Петербург"></label>' +
             '<label class="field"><span>Вид проверки</span><select name="kind"><option>Первичная</option><option>Периодическая</option><option>Внеочередная</option></select></label>' +
-            '<label class="field span-2"><span>Программа обучения <em>пункты проверки подставятся автоматически</em></span><select name="program" id="protocolProgram">' + programOptions + '</select></label>' +
+            '<label class="field span-2"><span>Программа обучения <em>пункты проверки подставятся автоматически</em></span><select name="program" id="protocolProgram">' + programOptions + '</select>' + '<a class="inline-link program-link" id="protocolProgramLink" href="#/programs/' + encodeURIComponent('Б') + '">текст программы и статья закона</a>' + '</label>' +
           '</div>' +
           '<label class="field" style="margin-top:12px"><span>Комиссия <em>по одной должности или ФИО в строке</em></span><textarea name="commission" rows="3" maxlength="700">Председатель комиссии: Смирнов Андрей Викторович, мастер участка\nЧлены комиссии: Верещагина Наталья Александровна, моя госпожа; Дорофеев Максим Леонидович, мастер участка</textarea></label>' +
           '<label class="check-row check-row-single" style="margin-top:12px"><input type="checkbox" name="includeQuestions" id="protocolInclude" checked><span class="check-box"></span><span class="check-copy"><b>Включить в протокол перечень вопросов</b><small>Он займёт место после таблицы результатов; пункты можно проверить до печати</small></span></label>' +
@@ -3212,6 +3273,7 @@
       '<div class="panel-head"><div><div class="panel-kicker">Протокол · перечень вопросов</div><h2 class="panel-title">Шаблоны и версии</h2></div></div>' +
       '<div class="panel-body">' +
         '<div class="template-programs">' + programLinks + '</div>' +
+        '<div class="template-program-link">' + icon('book', 14) + ' ' + programLink(code, 'Учебный текст программы и статья закона') + '</div>' +
         '<div class="template-current"><span>Текущая версия</span><b>' + esc(tpl.version) + '</b><em>' + esc(status) + '</em>' +
           (tpl.checkedAt ? '<small>проверено ' + esc(M.fmtDate(tpl.checkedAt)) + '</small>' : '<small>дата проверки не указана</small>') + '</div>' +
         '<form id="templateForm" class="template-editor" novalidate>' +
@@ -3779,9 +3841,11 @@
     if (!sel) return;
     var counter = document.getElementById('protocolQuestionCount');
     var meta = document.getElementById('protocolTemplateMeta');
+    var programLinkEl = document.getElementById('protocolProgramLink');
     function update() {
       if (counter) counter.textContent = questionCount(sel.value);
       if (meta) { var t = questionTemplate(sel.value); meta.textContent = t.version + ' · ' + t.status; }
+      if (programLinkEl) programLinkEl.setAttribute('href', '#/programs/' + encodeURIComponent(sel.value));
     }
     sel.addEventListener('change', update);
     update();
@@ -3890,14 +3954,16 @@
     }
     else if (action === 'ai-google-inapp') {
       var stGoogle = document.getElementById('aiWebStatus');
-      if (stGoogle) stGoogle.hidden = true;
-      var wvGoogle = document.getElementById('deepseekView');
-      if (wvGoogle && typeof wvGoogle.executeJavaScript === 'function') {
-        wvGoogle.executeJavaScript("(function(){var all=Array.from(document.querySelectorAll('[role=button],button,a')); var b=all.find(function(e){return (e.innerText||'').trim()==='Войти с помощью Google';}); if(b){b.click();return true;} return false;})()", true).then(function (ok) {
-          if (!ok) toast('Страница входа ещё не готова. Нажмите «Показать окно DeepSeek» и войдите через Google на странице.');
-        }).catch(function () { toast('Не удалось нажать кнопку Google. Нажмите «Показать окно DeepSeek».'); });
+      if (stGoogle) {
+        stGoogle.hidden = false;
+        var sgLabel = stGoogle.querySelector('b');
+        if (sgLabel) sgLabel.textContent = 'Ожидаем вход Google…';
+      }
+      if (Desktop && Desktop.startDeepSeekGoogleAuth) {
+        Desktop.startDeepSeekGoogleAuth().catch(function () { toast('Не удалось запустить вход Google.'); });
+        toast('Откроется Яндекс.Браузер для входа Google. После входа окно DeepSeek обновится в приложении.');
       } else {
-        toast('Нажмите «Войти с помощью Google» в окне DeepSeek.');
+        toast('Вход Google через браузер доступен только в настольной версии.');
       }
     }
     else if (action === 'ai-refresh') {
@@ -4129,6 +4195,7 @@
     else if (route.view === 'workers') content = route.id ? renderWorker(ctx, route.id) : renderWorkers(ctx);
     else if (route.view === 'deadlines') content = renderDeadlines(ctx);
     else if (route.view === 'training') content = renderRegistry(ctx, REGISTRY.training);
+    else if (route.view === 'programs') content = renderPrograms(ctx);
     else if (route.view === 'medical') content = renderRegistry(ctx, REGISTRY.medical);
     else if (route.view === 'ppe') content = renderRegistry(ctx, REGISTRY.ppe);
     else if (route.view === 'sout') content = renderSout(ctx);
@@ -4169,6 +4236,31 @@
       if (!state) state = freshState();
       try { desktopInfo = await Desktop.getInfo(); } catch (e) { desktopInfo = null; }
       try { backupList = await Desktop.listBackups(12); } catch (e) { backupList = []; }
+      if (Desktop.onDeepSeekAuth) Desktop.onDeepSeekAuth(function (res) {
+        var wvAuth = document.getElementById('deepseekView');
+        if (res && res.ok) {
+          if (wvAuth) {
+            var stAuth = document.getElementById('aiWebStatus');
+            if (stAuth) {
+              stAuth.hidden = false;
+              var bAuth = stAuth.querySelector('b');
+              if (bAuth) bAuth.textContent = 'Переносим вход из браузера…';
+            }
+            toast(res.source === 'yandex-existing' ? 'Проверяю сохранённую сессию из браузера…' : 'Вход из браузера получен — обновляю окно DeepSeek.');
+            setTimeout(function () { try { wvAuth.reload(); } catch (e) {} }, 350);
+          } else {
+            toast(res.source === 'yandex-existing' ? 'Сессия из браузера перенесена. Откройте DeepSeek.' : 'Вход из браузера получен. Откройте DeepSeek.');
+          }
+        } else if (res && res.error) {
+          var stErr = document.getElementById('aiWebStatus');
+          if (stErr) {
+            stErr.hidden = false;
+            var bErr = stErr.querySelector('b'); if (bErr) bErr.textContent = 'Вход не завершён';
+            var hintErr = stErr.querySelector('.ai-status-hint'); if (hintErr) hintErr.textContent = res.error;
+          }
+          toast(res.error);
+        }
+      });
     } else {
       state = loadState();
     }

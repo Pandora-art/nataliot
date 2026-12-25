@@ -1,5 +1,5 @@
 /* НаталиОТ — офлайн-кэш PWA. Кэшируем только локальные файлы приложения. */
-const CACHE = 'nataliot-pwa-1.0.0-r6';
+const CACHE = 'nataliot-pwa-1.0.0-r7';
 const ASSETS = [
   './',
   './index.html',
