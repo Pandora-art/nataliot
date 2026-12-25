@@ -1091,7 +1091,7 @@
       title: cfg.title,
       subtitle: cfg.subtitle + '<br><span class="sub-metrics">' + all.length + ' ' + M.plural(all.length, ['требование', 'требования', 'требований']) +
         ' · <b class="text-danger">' + overdue + ' просрочено</b> · ' + soon + ' в ближайшие 7 дней</span>',
-      actions: '<button class="btn btn-ghost" data-action="print">' + icon('print', 16) + ' Печать</button>'
+      actions: (route.view === 'training' ? '<button type="button" class="btn btn-ghost" data-action="build-form" data-form="briefing-intro-journal">' + icon('print', 16) + ' Журнал вводного инструктажа</button>' : '') + (route.view === 'ppe' ? '<button type="button" class="btn btn-ghost" data-action="build-form" data-form="ppe-issue-journal">' + icon('print', 16) + ' Журнал выдачи СИЗ</button>' : '') + '<button class="btn btn-ghost" data-action="print">' + icon('print', 16) + ' Печать</button>'
     }) + periodChips(route.view, all, period, {}) + toolbar +
       '<section class="panel flush"><div class="table-wrap"><table class="data-table registry-table" id="regTable">' +
         '<thead><tr><th>Работник</th><th>Требование</th><th>' + esc(cfg.dateHead) + '</th><th>Срок</th><th>Статус</th><th></th></tr></thead>' +
@@ -1294,7 +1294,7 @@
     return pageHead({
       eyebrow: 'Производство · безопасность работ',
       title: 'Наряды-допуски', subtitle: 'Работы повышенной опасности: номер, место, срок, производитель работ, бригада и меры безопасности. Цвет статуса считается по датам: просроченные — сверху.',
-      actions: '<a class="btn btn-primary" href="#/permits?new=1">' + icon('plus', 15) + ' Новый наряд</a>'
+      actions: '<button type="button" class="btn btn-ghost" data-action="build-form" data-form="permits-journal">' + icon('print', 15) + ' Печать журнала</button>' + '<a class="btn btn-primary" href="#/permits?new=1">' + icon('plus', 15) + ' Новый наряд</a>'
     }) +
       '<div class="permit-summary"><span>Действуют: <b>' + statusCount.active + '</b></span><span>Просрочены: <b class="text-danger">' + statusCount.overdue + '</b></span><span>Запланированы: <b>' + statusCount.planned + '</b></span><span>Закрыты: <b>' + statusCount.closed + '</b></span></div>' +
       '<div class="permits-layout"><aside class="panel permits-list"><div class="panel-head"><div><div class="panel-kicker">Журнал</div><h2 class="panel-title">' + list.length + ' ' + M.plural(list.length, ['наряд', 'наряда', 'нарядов']) + '</h2></div></div><div class="panel-body">' + listHtml + '</div></aside>' + right + '</div>';
@@ -1403,7 +1403,7 @@
     return pageHead({
       eyebrow: 'Производство · контроль и обходы',
       title: 'Проверки и обходы', subtitle: 'Обходы рабочих мест, плановые и внеплановые проверки: что выявлено, кто отвечает и к какому сроку устранить. Просроченные записи — сверху.',
-      actions: '<a class="btn btn-primary" href="#/inspections?new=1">' + icon('plus', 15) + ' Новая проверка</a>'
+      actions: '<button type="button" class="btn btn-ghost" data-action="build-form" data-form="inspections-journal">' + icon('print', 15) + ' Печать журнала</button>' + '<a class="btn btn-primary" href="#/inspections?new=1">' + icon('plus', 15) + ' Новая проверка</a>'
     }) +
       '<div class="permit-summary"><span>В работе: <b>' + count.open + '</b></span><span>Просрочено: <b class="text-danger">' + count.overdue + '</b></span><span>Закрыто: <b>' + count.closed + '</b></span></div>' +
       '<div class="permits-layout"><aside class="panel permits-list"><div class="panel-head"><div><div class="panel-kicker">Журнал</div><h2 class="panel-title">' + list.length + ' ' + M.plural(list.length, ['запись', 'записи', 'записей']) + '</h2></div></div><div class="panel-body">' + listHtml + '</div></aside>' + right + '</div>';
@@ -1515,7 +1515,7 @@
     return pageHead({
       eyebrow: 'Производство · расследование и учёт',
       title: 'Происшествия', subtitle: 'Несчастные случаи, микротравмы, аварии и опасные события: дата, место, обстоятельства, причины, срок расследования и документ.',
-      actions: '<a class="btn btn-primary" href="#/incidents?new=1">' + icon('plus', 15) + ' Новое происшествие</a>'
+      actions: '<button type="button" class="btn btn-ghost" data-action="build-form" data-form="incidents-journal">' + icon('print', 15) + ' Печать журнала</button>' + '<a class="btn btn-primary" href="#/incidents?new=1">' + icon('plus', 15) + ' Новое происшествие</a>'
     }) +
       '<div class="permit-summary"><span>Расследуется: <b>' + count.open + '</b></span><span>Срок истёк: <b class="text-danger">' + count.overdue + '</b></span><span>Закрыто: <b>' + count.closed + '</b></span></div>' +
       '<div class="permits-layout"><aside class="panel permits-list"><div class="panel-head"><div><div class="panel-kicker">Журнал</div><h2 class="panel-title">' + list.length + ' ' + M.plural(list.length, ['запись', 'записи', 'записей']) + '</h2></div></div><div class="panel-body">' + listHtml + '</div></aside>' + right + '</div>';
@@ -1624,7 +1624,7 @@
     return pageHead({
       eyebrow: 'Производство · техническое состояние',
       title: 'Оборудование', subtitle: 'Станки, прессы, краны, вентиляция и другие технические устройства: где стоят, кто отвечает, когда проверка и исправны ли они.',
-      actions: '<a class="btn btn-primary" href="#/equipment?new=1">' + icon('plus', 15) + ' Добавить оборудование</a>'
+      actions: '<button type="button" class="btn btn-ghost" data-action="build-form" data-form="equipment-journal">' + icon('print', 15) + ' Печать журнала</button>' + '<a class="btn btn-primary" href="#/equipment?new=1">' + icon('plus', 15) + ' Добавить оборудование</a>'
     }) +
       '<div class="permit-summary"><span>Всего: <b>' + list.length + '</b></span><span>Исправно: <b>' + count.active + '</b></span><span>Проверка просрочена: <b class="text-danger">' + count.overdue + '</b></span><span>Без даты проверки: <b>' + count.nodate + '</b></span><span>В ремонте: <b>' + count.repair + '</b></span></div>' +
       '<div class="permits-layout"><aside class="panel permits-list"><div class="panel-head"><div><div class="panel-kicker">Реестр</div><h2 class="panel-title">' + list.length + ' ' + M.plural(list.length, ['единица', 'единицы', 'единиц']) + '</h2></div></div><div class="panel-body">' + listHtml + '</div></aside>' + right + '</div>';
@@ -1742,7 +1742,7 @@
     return pageHead({
       eyebrow: 'Производство · оценка профессиональных рисков',
       title: 'Оценка рисков', subtitle: 'Опасности на рабочих местах и операциях: источник, возможные последствия, вероятность и тяжесть 1–5, меры управления и сроки.',
-      actions: '<a class="btn btn-primary" href="#/risks?new=1">' + icon('plus', 15) + ' Новая оценка</a>'
+      actions: '<button type="button" class="btn btn-ghost" data-action="build-form" data-form="risks-register">' + icon('print', 15) + ' Печать реестра</button>' + '<a class="btn btn-primary" href="#/risks?new=1">' + icon('plus', 15) + ' Новая оценка</a>'
     }) +
       '<div class="permit-summary"><span>В работе: <b>' + count.open + '</b></span><span>Срок истёк: <b class="text-danger">' + count.overdue + '</b></span><span>Высокий и критический: <b class="text-danger">' + count.high + '</b></span><span>Закрыто: <b>' + count.closed + '</b></span></div>' +
       '<div class="permits-layout"><aside class="panel permits-list"><div class="panel-head"><div><div class="panel-kicker">Реестр рисков</div><h2 class="panel-title">' + list.length + ' ' + M.plural(list.length, ['оценка', 'оценки', 'оценок']) + '</h2></div></div><div class="panel-body">' + listHtml + '</div></aside>' + right + '</div>';
@@ -1851,7 +1851,8 @@
     return pageHead({
       eyebrow: 'Люди · нормы и выдача',
       title: 'Нормы и сроки по должностям',
-      subtitle: 'Здесь задаются нормы СИЗ, периодичность медосмотров и обучения, а также срок действия СОУТ. Из этих норм программа создаёт требования новым работникам и пересчитывает сроки после выдачи.'
+      subtitle: 'Здесь задаются нормы СИЗ, периодичность медосмотров и обучения, а также срок действия СОУТ. Из этих норм программа создаёт требования новым работникам и пересчитывает сроки после выдачи.',
+      actions: '<button type="button" class="btn btn-ghost" data-action="build-form" data-form="sout-acknowledgement">' + icon('print', 15) + ' Лист ознакомления СОУТ</button>'
     }) +
       '<div class="norms-layout">' +
         '<aside class="panel norms-list"><div class="panel-head"><div><div class="panel-kicker">Должности</div><h2 class="panel-title">' + list.length + ' позиций</h2></div></div>' +
@@ -3081,6 +3082,20 @@
       (subtitle ? '<div class="ps-subtitle">' + esc(subtitle) + '</div>' : '') + '</div>';
   }
 
+  function paperBlankRows(count, cols) {
+    var out = '';
+    for (var r = 0; r < count; r++) {
+      out += '<tr>';
+      for (var c = 0; c < cols; c++) out += '<td>&nbsp;</td>';
+      out += '</tr>';
+    }
+    return out;
+  }
+
+  function paperDate(value) {
+    return value ? esc(M.fmtDate(value)) : '';
+  }
+
   function buildFormSheetRaw(id, emp) {
     var today = M.todayISO();
     if (id === 'napravlenie') {
@@ -3111,7 +3126,7 @@
     if (id === 'briefing-journal') {
       var sorted = state.employees.slice().sort(function (a, b) { return a.unit.localeCompare(b.unit, 'ru') || a.fullName.localeCompare(b.fullName, 'ru'); });
       var journalRows = sorted.slice(0, 18).map(function (e, i) {
-        var r = e.records.filter(function (x) { return x.kind === 'briefing' && x.completedAt; }).sort(function (a, b) { return a.completedAt < b.completedAt ? 1 : -1; })[0];
+        var r = e.records.filter(function (x) { return x.kind === 'briefing' && x.completedAt && !/Вводн/i.test(x.title); }).sort(function (a, b) { return a.completedAt < b.completedAt ? 1 : -1; })[0];
         return '<tr><td>' + (i + 1) + '</td><td>' + (r ? esc(M.fmtDate(r.completedAt)) : '') + '</td><td>' + esc(e.fullName) + '</td><td>' + esc(e.position) + '</td><td>' + esc(r ? r.title : 'Повторный') + '</td><td></td><td></td></tr>';
       }).join('');
       var blank = '';
@@ -3161,6 +3176,104 @@
         '<div class="ps-sign"><div>Допускающий: ____________________</div><div>Ответственный руководитель работ: ____________________</div></div>' +
         '<div class="ps-foot">Типовой черновик. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '. Для конкретного вида работ используйте установленную форму и требования НПА.</div></section>';
     }
+    if (id === 'briefing-intro-journal') {
+      var introRows = [];
+      state.employees.forEach(function (e) {
+        e.records.filter(function (r) { return r.kind === 'briefing' && r.completedAt && /Вводн/i.test(r.title); }).forEach(function (r) { introRows.push({ emp: e, rec: r }); });
+      });
+      introRows.sort(function (a, b) { return String(b.rec.completedAt).localeCompare(String(a.rec.completedAt)); });
+      var introHtml = introRows.map(function (x, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + paperDate(x.rec.completedAt) + '</td><td>' + esc(x.emp.fullName) + '</td><td>' + esc(x.emp.position) + '</td><td>' + esc(x.emp.unit) + '</td><td></td><td></td></tr>';
+      }).join('');
+      introHtml += paperBlankRows(Math.max(0, 14 - introRows.length), 7);
+      return '<section class="paper-sheet">' + paperMiniHead('ЖУРНАЛ РЕГИСТРАЦИИ ВВОДНОГО ИНСТРУКТАЖА', 'по охране труда') +
+        '<p class="ps-p">Организация: <b>' + esc(state.company.name) + '</b>. Ответственный за ведение: ____________________. Начат: ____________________.</p>' +
+        '<table class="ps-table ps-journal journal-table"><thead><tr><th>№</th><th>Дата проведения</th><th>Фамилия, имя, отчество</th><th>Профессия, должность</th><th>Подразделение</th><th>Инструктирующий</th><th>Подпись</th></tr></thead><tbody>' + introHtml + '</tbody></table>' +
+        '<div class="ps-foot">Черновик журнала. Строки заполнены отметками о вводном инструктаже; пустые строки — для ручного заполнения. Проверьте форму журнала, принятую в вашей организации. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
+    }
+    if (id === 'ppe-issue-journal') {
+      var ppeIssue = [];
+      state.employees.slice().sort(function (a, b) { return a.unit.localeCompare(b.unit, 'ru') || a.fullName.localeCompare(b.fullName, 'ru'); }).forEach(function (e) {
+        e.records.filter(function (r) { return r.kind === 'ppe'; }).forEach(function (r) { ppeIssue.push({ emp: e, rec: r }); });
+      });
+      var ppeHtml = ppeIssue.map(function (x, i) {
+        var r = x.rec;
+        return '<tr><td>' + (i + 1) + '</td><td>' + paperDate(r.completedAt) + '</td><td>' + esc(x.emp.fullName) + '</td><td>' + esc(x.emp.position) + '<br><span class="ps-cell-sub">' + esc(x.emp.unit) + '</span></td><td>' + esc(r.title.replace(/^СИЗ:\s*/, '')) + '</td><td>' + esc(r.norm || '') + '</td><td>' + paperDate(r.validUntil) + '</td><td></td></tr>';
+      }).join('');
+      ppeHtml += paperBlankRows(Math.max(0, 10 - ppeIssue.length), 8);
+      return '<section class="paper-sheet">' + paperMiniHead('ЖУРНАЛ УЧЁТА ВЫДАЧИ СИЗ', 'средства индивидуальной защиты') +
+        '<p class="ps-p">Организация: <b>' + esc(state.company.name) + '</b>. Учёт по личным карточкам работников. Начат: ____________________.</p>' +
+        '<table class="ps-table ps-journal"><thead><tr><th>№</th><th>Дата выдачи</th><th>Работник</th><th>Должность / подразделение</th><th>Наименование СИЗ</th><th>Норма / пункт</th><th>Срок носки до</th><th>Подпись</th></tr></thead><tbody>' + ppeHtml + '</tbody></table>' +
+        '<div class="ps-foot">Черновик журнала. Включены отметки о выдаче из карточек работников; пустые строки — для ручного заполнения. Сверьте нормы и сроки носки по ЕТН и локальным актам. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
+    }
+    if (id === 'permits-journal') {
+      var permitList = (state.permits || []).slice().sort(function (a, b) { return String(b.startDate || '').localeCompare(String(a.startDate || '')); });
+      var permitHtml = permitList.map(function (p, i) {
+        return '<tr><td>' + esc(p.number) + '</td><td>' + paperDate(p.startDate) + '<br>— ' + paperDate(p.endDate) + '</td><td>' + esc(p.kind) + '<br>' + esc(p.title) + '</td><td>' + esc([p.unit, p.place].filter(Boolean).join(' · ')) + '</td><td>' + esc([p.permitter, p.producer].filter(Boolean).join(' / ')) + '</td><td>' + esc(p.crew || '') + '</td><td>' + esc(M.permitStatus(p, today).label) + '</td></tr>';
+      }).join('');
+      permitHtml += paperBlankRows(Math.max(0, 12 - permitList.length), 7);
+      return '<section class="paper-sheet">' + paperMiniHead('ЖУРНАЛ УЧЁТА НАРЯДОВ-ДОПУСКОВ', 'работы повышенной опасности') +
+        '<p class="ps-p">Организация: <b>' + esc(state.company.name) + '</b>. Ведёт: ____________________. Начат: ____________________.</p>' +
+        '<table class="ps-table ps-journal"><thead><tr><th>№</th><th>Дата начала — окончания</th><th>Вид и работа</th><th>Место / подразделение</th><th>Допускающий / производитель</th><th>Бригада</th><th>Статус</th></tr></thead><tbody>' + permitHtml + '</tbody></table>' +
+        '<div class="ps-foot">Черновик журнала. Данные из раздела «Наряды-допуски»; статус — на дату формирования. Пустые строки — для ручного заполнения. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
+    }
+    if (id === 'inspections-journal') {
+      var inspectionList = (state.inspections || []).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+      var inspectionHtml = inspectionList.map(function (it, i) {
+        return '<tr><td>' + esc(it.number) + '</td><td>' + paperDate(it.date) + '</td><td>' + esc(it.kind) + '<br>' + esc([it.unit, it.place].filter(Boolean).join(' · ')) + '</td><td>' + esc(it.title || '') + '</td><td>' + esc(it.finding || '') + (it.docNo ? '<br><span class="ps-cell-sub">Документ: ' + esc(it.docNo) + '</span>' : '') + '</td><td>' + paperDate(it.dueDate) + '</td><td>' + esc([it.responsible, it.inspector].filter(Boolean).join(' / ')) + '</td><td>' + esc(M.inspectionStatus(it, today).label) + '</td></tr>';
+      }).join('');
+      inspectionHtml += paperBlankRows(Math.max(0, 12 - inspectionList.length), 8);
+      return '<section class="paper-sheet">' + paperMiniHead('ЖУРНАЛ ПРОВЕРОК И ОБХОДОВ', 'рабочие места и подразделения') +
+        '<p class="ps-p">Организация: <b>' + esc(state.company.name) + '</b>. Ведёт: ____________________. Начат: ____________________.</p>' +
+        '<table class="ps-table ps-journal"><thead><tr><th>№</th><th>Дата</th><th>Вид и место</th><th>Что проверялось</th><th>Выявлено / документ</th><th>Срок устранения</th><th>Ответственный / проверяющий</th><th>Статус</th></tr></thead><tbody>' + inspectionHtml + '</tbody></table>' +
+        '<div class="ps-foot">Черновик журнала. Данные из раздела «Проверки и обходы»; статус — на дату формирования. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
+    }
+    if (id === 'incidents-journal') {
+      var incidentList = (state.incidents || []).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+      var incidentHtml = incidentList.map(function (it, i) {
+        return '<tr><td>' + esc(it.number) + '</td><td>' + paperDate(it.date) + '</td><td>' + esc(it.kind) + '</td><td>' + esc([it.unit, it.place, it.title].filter(Boolean).join(' · ')) + '</td><td>' + esc([it.severity, it.injured].filter(Boolean).join(' · ')) + '</td><td>' + esc(it.cause || '') + '</td><td>' + paperDate(it.dueDate) + '<br>' + esc(it.responsible || '') + '</td><td>' + esc(M.incidentStatus(it, today).label) + '</td></tr>';
+      }).join('');
+      incidentHtml += paperBlankRows(Math.max(0, 12 - incidentList.length), 8);
+      return '<section class="paper-sheet">' + paperMiniHead('ЖУРНАЛ РЕГИСТРАЦИИ ПРОИСШЕСТВИЙ', 'несчастные случаи, микротравмы, аварии и опасные события') +
+        '<p class="ps-p">Организация: <b>' + esc(state.company.name) + '</b>. Ведёт: ____________________. Начат: ____________________.</p>' +
+        '<table class="ps-table ps-journal"><thead><tr><th>№</th><th>Дата</th><th>Вид</th><th>Место / обстоятельства</th><th>Последствия</th><th>Причина</th><th>Срок / ответственный</th><th>Статус</th></tr></thead><tbody>' + incidentHtml + '</tbody></table>' +
+        '<div class="ps-foot">Черновик журнала для контроля сроков и обстоятельств. Он не заменяет материалы расследования, акт и извещение по установленной форме. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
+    }
+    if (id === 'equipment-journal') {
+      var equipmentList = (state.equipment || []).slice().sort(function (a, b) { return String(a.unit || '').localeCompare(String(b.unit || ''), 'ru') || String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
+      var equipmentHtml = equipmentList.map(function (it, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(it.name) + '<br><span class="ps-cell-sub">' + esc([it.kind, it.inventoryNo ? 'инв. № ' + it.inventoryNo : ''].filter(Boolean).join(' · ')) + '</span></td><td>' + esc([it.unit, it.place].filter(Boolean).join(' · ')) + '</td><td>' + esc(it.responsible || '') + '</td><td>' + esc(M.equipmentStatus(it, today).label) + '</td><td>' + paperDate(it.lastCheckDate) + '</td><td>' + paperDate(it.nextCheckDate) + '</td><td>' + esc(it.docNo || it.notes || '') + '</td></tr>';
+      }).join('');
+      equipmentHtml += paperBlankRows(Math.max(0, 12 - equipmentList.length), 8);
+      return '<section class="paper-sheet">' + paperMiniHead('ЖУРНАЛ УЧЁТА И ПРОВЕРОК ОБОРУДОВАНИЯ', 'состояние и сроки проверок') +
+        '<p class="ps-p">Организация: <b>' + esc(state.company.name) + '</b>. Ответственный за ведение: ____________________. Начат: ____________________.</p>' +
+        '<table class="ps-table ps-journal"><thead><tr><th>№</th><th>Оборудование</th><th>Подразделение / место</th><th>Ответственный</th><th>Состояние</th><th>Последняя проверка</th><th>Следующая проверка</th><th>Документ / примечание</th></tr></thead><tbody>' + equipmentHtml + '</tbody></table>' +
+        '<div class="ps-foot">Черновик журнала. Данные из раздела «Оборудование»; статус и даты проверок требуют подтверждения по локальным графикам. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
+    }
+    if (id === 'risks-register') {
+      var riskList = (state.risks || []).slice().sort(function (a, b) { return String(a.unit || '').localeCompare(String(b.unit || ''), 'ru') || String(a.date || '').localeCompare(String(b.date || '')); });
+      var riskHtml = riskList.map(function (it, i) {
+        var rs = M.riskScore(it.probability, it.severity);
+        return '<tr><td>' + esc(it.number) + '</td><td>' + paperDate(it.date) + '</td><td>' + esc(it.unit || '') + '</td><td>' + esc([it.activity, it.hazard].filter(Boolean).join(' · ')) + '</td><td>' + esc(String(it.probability || '—') + ' × ' + String(it.severity || '—')) + '<br>' + esc(String(rs.score) + ' · ' + rs.label) + '</td><td>' + esc(it.measures || '') + '</td><td>' + paperDate(it.dueDate) + '<br>' + esc(it.responsible || '') + '</td><td>' + esc(M.riskStatus(it, today).label) + '</td></tr>';
+      }).join('');
+      riskHtml += paperBlankRows(Math.max(0, 10 - riskList.length), 8);
+      return '<section class="paper-sheet">' + paperMiniHead('РЕЕСТР ПРОФЕССИОНАЛЬНЫХ РИСКОВ', 'оценка и меры по снижению') +
+        '<p class="ps-p">Организация: <b>' + esc(state.company.name) + '</b>. Оценка по шкале «вероятность × тяжесть» 1–5. Ведёт: ____________________.</p>' +
+        '<table class="ps-table ps-journal"><thead><tr><th>№ оценки</th><th>Дата</th><th>Подразделение</th><th>Процесс и опасность</th><th>Оценка</th><th>Меры по снижению</th><th>Срок / ответственный</th><th>Статус</th></tr></thead><tbody>' + riskHtml + '</tbody></table>' +
+        '<div class="ps-foot">Черновик реестра. Балльная оценка не заменяет расчёт по выбранной методике и утверждённый порядок оценки рисков. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
+    }
+    if (id === 'sout-acknowledgement') {
+      var ackList = state.employees.slice().sort(function (a, b) { return String(a.unit || '').localeCompare(String(b.unit || ''), 'ru') || a.fullName.localeCompare(b.fullName, 'ru'); });
+      var ackHtml = ackList.map(function (e, i) {
+        var w = workplaceOfEmployee(e);
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(e.fullName) + '</td><td>' + esc(e.position) + '</td><td>' + esc(e.unit) + '</td><td>' + esc(w ? w.name : '') + '</td><td>' + esc(w ? (w.conditionsClass || '') : '') + '<br><span class="ps-cell-sub">' + esc(w ? (w.factors || '') : '') + '</span></td><td></td><td></td></tr>';
+      }).join('');
+      ackHtml += paperBlankRows(Math.max(0, 10 - ackList.length), 8);
+      return '<section class="paper-sheet">' + paperMiniHead('ЛИСТ ОЗНАКОМЛЕНИЯ С РЕЗУЛЬТАТАМИ СОУТ', 'специальная оценка условий труда') +
+        '<p class="ps-p">Организация: <b>' + esc(state.company.name) + '</b>. Работник ознакомлен с результатами специальной оценки условий труда на своём рабочем месте, в том числе с классом условий труда и факторами.</p>' +
+        '<table class="ps-table ps-journal"><thead><tr><th>№</th><th>Работник</th><th>Должность</th><th>Подразделение</th><th>Рабочее место</th><th>Класс и факторы</th><th>Дата ознакомления</th><th>Подпись</th></tr></thead><tbody>' + ackHtml + '</tbody></table>' +
+        '<div class="ps-foot">Черновик листа ознакомления. Проверьте форму, принятую в вашей организации, и актуальность отчёта о СОУТ. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
+    }
     return '';
   }
 
@@ -3177,13 +3290,18 @@
   function renderFormsTab(today) {
     var employees = state.employees.slice().sort(function (a, b) { return a.fullName.localeCompare(b.fullName, 'ru'); });
     var empOptions = employees.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.fullName) + ' · ' + esc(e.position) + '</option>'; }).join('');
+    var formGroups = [];
+    Docs.FORMS.forEach(function (f) { if (formGroups.indexOf(f.group) < 0) formGroups.push(f.group); });
     var cards = Docs.FORMS.map(function (f) {
       var picker = f.perEmployee ? '<select class="form-emp" data-form="' + f.id + '">' + empOptions + '</select>' : '';
-      return '<article class="form-card"><div class="form-icon">' + icon(f.icon || 'file', 20) + '</div>' +
+      return '<article class="form-card" data-form-group="' + esc(f.group) + '" data-form-search="' + esc(norm([f.title, f.desc, f.group].join(' '))) + '"><div class="form-icon">' + icon(f.icon || 'file', 20) + '</div>' +
         '<div class="form-card-copy"><div class="form-group">' + esc(f.group) + '</div><h3>' + esc(f.title) + '</h3><p>' + esc(f.desc) + '</p></div>' +
         '<div class="form-card-foot">' + picker + '<button type="button" class="btn btn-xs btn-primary" data-action="build-form" data-form="' + f.id + '">' + icon('file', 13) + ' Сформировать</button></div>' +
       '</article>';
     }).join('');
+    var formsFilter = '<div class="forms-filter"><label class="search-field">' + icon('search', 16) + '<input id="formSearch" type="search" placeholder="Найти форму: журнал, СИЗ, проверка…" aria-label="Поиск по формам"></label>' +
+      '<label class="select-field"><span class="sr-only">Группа форм</span><select id="formGroup" aria-label="Группа форм"><option value="">Все группы</option>' + formGroups.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join('') + '</select></label>' +
+      '<span class="toolbar-count" id="formsCount"></span></div>';
     var pkgForms = Docs.FORMS.map(function (f) {
       return '<label class="check-row"><input type="checkbox" class="pkg-form" value="' + f.id + '"' + (f.id === 'napravlenie' || f.id === 'ppe-card' ? ' checked' : '') + '><span class="check-box"></span><span class="check-copy"><b>' + esc(f.title) + '</b><small>' + (f.perEmployee ? 'по каждому выбранному работнику' : 'один документ на пакет') + '</small></span></label>';
     }).join('');
@@ -3192,7 +3310,9 @@
     }).join('');
     return '<section class="forms-intro panel"><div class="panel-body"><div class="panel-kicker">Библиотека форм</div><h2 class="panel-title">Типовые бланки с автозаполнением</h2>' +
       '<p class="panel-text">Выберите форму, проверьте данные и распечатайте или сохраните в PDF. Ещё есть <a href="#/documents?tab=protocol">протокол проверки знаний</a> с автоматическим перечнем вопросов. Все документы — черновики, требующие проверки.</p></div></section>' +
+      formsFilter +
       '<div class="form-cards">' + cards + '</div>' +
+      '<div class="table-empty" id="formsEmpty" hidden><b>Формы не найдены</b><span>Измените запрос или выберите другую группу.</span></div>' +
       '<section class="panel package-panel"><div class="panel-head"><div><div class="panel-kicker">Массовая печать</div><h2 class="panel-title">Пакет документов</h2></div></div>' +
         '<div class="panel-body"><p class="panel-text">Отметьте работников и формы. Формы «по работнику» будут повторены для каждого выбранного человека, общие — один раз.</p>' +
         '<div class="package-grid">' +
@@ -3836,6 +3956,30 @@
     }
   }
 
+  function bindFormsFilter() {
+    var search = document.getElementById('formSearch');
+    if (!search) return;
+    var group = document.getElementById('formGroup');
+    var count = document.getElementById('formsCount');
+    var empty = document.getElementById('formsEmpty');
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.form-card[data-form-group]'));
+    function apply() {
+      var q = norm(search.value);
+      var g = group ? group.value : '';
+      var shown = 0;
+      cards.forEach(function (card) {
+        var ok = (!q || (card.getAttribute('data-form-search') || '').indexOf(q) >= 0) && (!g || card.getAttribute('data-form-group') === g);
+        card.hidden = !ok;
+        if (ok) shown++;
+      });
+      if (count) count.textContent = shown + ' из ' + cards.length + ' ' + M.plural(cards.length, ['формы', 'форм', 'форм']);
+      if (empty) empty.hidden = shown > 0;
+    }
+    search.addEventListener('input', apply);
+    if (group) group.addEventListener('change', apply);
+    apply();
+  }
+
   function bindProtocolFormHints() {
     var sel = document.getElementById('protocolProgram');
     if (!sel) return;
@@ -4170,7 +4314,7 @@
     if (route.view === 'deadlines') bindDeadlineKindFilter();
     if (route.view === 'quotes') bindQuoteFilter();
     if (route.view === 'import') bindImportPicker();
-    if (route.view === 'documents') bindProtocolFormHints();
+    if (route.view === 'documents') { bindProtocolFormHints(); bindFormsFilter(); }
   }
 
   /* ───────────────────────── Рендер и запуск ───────────────────────── */
