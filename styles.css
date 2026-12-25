@@ -1097,6 +1097,9 @@ body.paper-open { overflow: hidden; }
 .form-pick-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--muted); font-size: 9.5px; }
 .form-pick-modal .search-field { display: flex; }
 .form-pick-empty { margin-top: 6px; }
+.worker-print-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 13px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: #FFF8EE; }
+.worker-print-label { display: inline-flex; align-items: center; gap: 5px; margin-right: 3px; color: var(--copper-deep); font-size: 10px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 600px) { .worker-print-bar { gap: 5px; padding: 8px 9px; } .worker-print-bar .btn { white-space: normal; text-align: left; } }
 @media (max-width: 1000px) {
   .program-layout { grid-template-columns: 1fr; }
   .program-side { order: -1; }

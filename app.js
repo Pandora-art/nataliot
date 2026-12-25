@@ -106,14 +106,14 @@
   var Desktop = (window.NataliDesktop && window.NataliDesktop.isDesktop) ? window.NataliDesktop : null;
   var desktopInfo = null;
   var backupList = [];
-  var APP_VERSION_LABEL = Desktop ? (Desktop.version || '1.1.0') : '1.1.0';
+  var APP_VERSION_LABEL = Desktop ? (Desktop.version || '1.2.0') : '1.2.0';
   var STORE_KEY = 'nataliot-demo-v02';
   var state = null;
   var route = { view: 'dashboard', id: null, query: {} };
   var storageBroken = false;
   var toastTimer = null;
   var formEmployeePicks = {};
-  var FORM_EMPLOYEE_IDS = ['napravlenie', 'ppe-card', 'briefing-journal', 'briefing-intro-journal', 'med-schedule', 'ppe-issue-journal', 'sout-acknowledgement'];
+  var FORM_EMPLOYEE_IDS = ['napravlenie', 'ppe-card', 'briefing-journal', 'briefing-intro-journal', 'med-schedule', 'ppe-issue-journal', 'sout-acknowledgement', 'weekly-plan'];
 
   var VIEW_TITLES = {
     dashboard: 'Обзор',
@@ -627,6 +627,7 @@
       titleHtml: esc(greetingText),
       subtitle: 'Площадка «' + esc(state.company.site || '') + '» · ' + pluralCount(state.employees.length, 'работник', 'работника', 'работников') + ' · ' + unitsPresent().length + ' подразделений. Вот что требует внимания сегодня.',
       actions: '<a class="btn btn-ghost" href="#/reports">' + icon('chart', 16) + ' Отчёт руководителю</a>' +
+        '<button class="btn btn-ghost" data-action="build-form" data-form="weekly-plan">' + icon('print', 16) + ' План на неделю</button>' +
         '<button class="btn btn-primary" data-action="new-worker">' + icon('plus', 16) + ' Добавить работника</button>'
     });
 
@@ -1031,7 +1032,14 @@
       tabContent = wp ? workplaceSoutView(wp, today) : '<section class="panel">' + emptyState('clipboard', 'Рабочее место не найдено', 'Для этой должности ещё не создана карточка СОУТ.') + '</section>';
     }
 
-    return hero + stopBlock(emp, ad) + workerTabs(emp, tab, emp.records) + tabContent +
+    var quickPrint = '<section class="worker-print-bar" aria-label="Быстрая печать документов работника">' +
+      '<span class="worker-print-label">' + icon('print', 16) + ' Печать по работнику:</span>' +
+      '<button type="button" class="btn btn-xs btn-ghost" data-action="print-worker-form" data-id="' + esc(emp.id) + '" data-form="napravlenie">' + icon('file', 13) + ' Направление на медосмотр</button>' +
+      '<button type="button" class="btn btn-xs btn-ghost" data-action="print-worker-form" data-id="' + esc(emp.id) + '" data-form="ppe-card">' + icon('hardhat', 13) + ' Карточка СИЗ</button>' +
+      '<button type="button" class="btn btn-xs btn-ghost" data-action="print-worker-form" data-id="' + esc(emp.id) + '" data-form="sout-acknowledgement">' + icon('clipboard', 13) + ' Лист СОУТ</button>' +
+      '<button type="button" class="btn btn-xs btn-soft" data-action="print-worker-package" data-id="' + esc(emp.id) + '">' + icon('print', 13) + ' Все документы</button>' +
+    '</section>';
+    return hero + quickPrint + stopBlock(emp, ad) + workerTabs(emp, tab, emp.records) + tabContent +
       '<p class="fineprint">В карточке хранятся только сведения, нужные для допуска: реквизиты заключений и протоколов, годность и ограничения. Медицинские диагнозы в программу не вносятся.</p>';
   }
 
@@ -1820,7 +1828,7 @@
       eyebrow: 'Справочник · программы обучения',
       title: 'Программы обучения',
       subtitle: 'Учебный текст, срок и правовое основание. В карточках работников и протоколах программа А/Б/В теперь открывает этот справочник.',
-      actions: '<a class="btn btn-ghost" href="#/training">' + icon('arrow-left', 15) + ' К обучению</a>'
+      actions: '<button type="button" class="btn btn-ghost" data-action="print">' + icon('print', 15) + ' Печать</button>' + '<a class="btn btn-ghost" href="#/training">' + icon('arrow-left', 15) + ' К обучению</a>'
     }) + tabs +
       '<div class="program-layout">' +
         '<article class="panel program-card">' +
@@ -3304,6 +3312,32 @@
         '<table class="ps-table ps-journal"><thead><tr><th>№</th><th>Работник</th><th>Должность</th><th>Подразделение</th><th>Рабочее место</th><th>Класс и факторы</th><th>Дата ознакомления</th><th>Подпись</th></tr></thead><tbody>' + ackHtml + '</tbody></table>' +
         '<div class="ps-foot">Черновик листа ознакомления. Проверьте форму, принятую в вашей организации, и актуальность отчёта о СОУТ. Сформировано в НаталиОТ ' + esc(M.fmtDate(today)) + '.</div></section>';
     }
+    if (id === 'weekly-plan') {
+      var week = M.buildDeadlines(state.employees, state.workplaces, today).filter(function (d) {
+        return d.status.key === 'overdue' || d.status.key === 'today' || d.status.key === 'week';
+      });
+      if (Array.isArray(scope)) {
+        var planEmpIds = {};
+        var planWorkplaceIds = {};
+        scope.forEach(function (e) {
+          planEmpIds[e.id] = true;
+          var w = workplaceOfEmployee(e);
+          if (w) planWorkplaceIds[w.id] = true;
+        });
+        week = week.filter(function (d) {
+          return (d.subjectType === 'employee' && planEmpIds[d.subjectId]) || (d.subjectType === 'workplace' && planWorkplaceIds[d.subjectId]);
+        });
+      }
+      week.sort(function (a, b) { return String(a.due || '9999').localeCompare(String(b.due || '9999')) || String(a.subjectName || '').localeCompare(String(b.subjectName || ''), 'ru'); });
+      var planHtml = week.map(function (d, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + paperDate(d.due) + '</td><td>' + esc(d.subjectName) + (d.unit ? '<br><span class="ps-cell-sub">' + esc(d.unit) + '</span>' : '') + '</td><td>' + esc(d.title) + (d.meta && d.meta.subtitle ? '<br><span class="ps-cell-sub">' + esc(d.meta.subtitle) + '</span>' : '') + '</td><td>' + esc(d.status.label) + '</td><td></td></tr>';
+      }).join('');
+      planHtml += paperBlankRows(Math.max(0, 12 - week.length), 6);
+      return '<section class="paper-sheet">' + paperMiniHead('ПЛАН РАБОТЫ НА НЕДЕЛЮ', 'просроченные и ближайшие сроки · ' + esc(M.fmtDate(today)) + '–' + esc(M.fmtDate(M.addDays(today, 7)))) +
+        '<p class="ps-p">Организация: <b>' + esc(state.company.name) + '</b>. Исполнитель: ____________________.</p>' +
+        '<table class="ps-table ps-journal"><thead><tr><th>№</th><th>Срок</th><th>Работник / рабочее место</th><th>Требование</th><th>Статус</th><th>Отметка о выполнении</th></tr></thead><tbody>' + planHtml + '</tbody></table>' +
+        '<div class="ps-foot">Черновик плана. Включены просроченные сроки, задачи на сегодня и на ближайшие 7 дней из данных НаталиОТ. Пустые строки — для ручных заметок. Сформировано ' + esc(M.fmtDate(today)) + '.</div></section>';
+    }
     return '';
   }
 
@@ -4242,6 +4276,18 @@
     }
     else if (action === 'package-check-all' || action === 'package-check-clear') {
       Array.prototype.forEach.call(document.querySelectorAll('.pkg-emp'), function (cb) { cb.checked = action === 'package-check-all'; });
+    }
+    else if (action === 'print-worker-form' || action === 'print-worker-package') {
+      var workerForPrint = findEmployee(el.getAttribute('data-id'));
+      if (!workerForPrint) return;
+      var workerFormIds = action === 'print-worker-package'
+        ? ['napravlenie', 'ppe-card', 'sout-acknowledgement']
+        : [el.getAttribute('data-form')];
+      var workerSheets = workerFormIds.map(function (fid) {
+        var fm = Docs.FORMS.filter(function (f) { return f.id === fid; })[0];
+        return fm ? buildFormSheet(fid, workerForPrint, [workerForPrint]) : '';
+      }).filter(Boolean);
+      if (workerSheets.length) openPaper(workerSheets.join(''));
     }
     else if (action === 'build-form') {
       var formId = el.getAttribute('data-form');
