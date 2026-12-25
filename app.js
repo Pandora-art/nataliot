@@ -4247,7 +4247,15 @@
               if (bAuth) bAuth.textContent = 'Переносим вход из браузера…';
             }
             toast(res.source === 'yandex-existing' ? 'Проверяю сохранённую сессию из браузера…' : 'Вход из браузера получен — обновляю окно DeepSeek.');
-            setTimeout(function () { try { wvAuth.reload(); } catch (e) {} }, 350);
+            setTimeout(function () {
+              var storage = res.localStorage && typeof res.localStorage === 'object' ? res.localStorage : {};
+              var applyStorage = (Object.keys(storage).length && typeof wvAuth.executeJavaScript === 'function')
+                ? wvAuth.executeJavaScript('(function(){var data=JSON.parse(' + JSON.stringify(JSON.stringify(storage)) + '); Object.keys(data).forEach(function(k){ try { localStorage.setItem(k,data[k]); } catch(e){} }); return Object.keys(data).length;})()', true)
+                : Promise.resolve(0);
+              applyStorage.then(function () { try { wvAuth.reload(); } catch (e) {} }).catch(function () {
+                toast('Не удалось перенести данные входа в окно DeepSeek. Нажмите «Обновить окно».');
+              });
+            }, 350);
           } else {
             toast(res.source === 'yandex-existing' ? 'Сессия из браузера перенесена. Откройте DeepSeek.' : 'Вход из браузера получен. Откройте DeepSeek.');
           }
