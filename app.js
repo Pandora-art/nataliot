@@ -106,7 +106,7 @@
   var Desktop = (window.NataliDesktop && window.NataliDesktop.isDesktop) ? window.NataliDesktop : null;
   var desktopInfo = null;
   var backupList = [];
-  var APP_VERSION_LABEL = Desktop ? (Desktop.version || '1.0.0') : '1.0.0';
+  var APP_VERSION_LABEL = Desktop ? (Desktop.version || '1.1.0') : '1.1.0';
   var STORE_KEY = 'nataliot-demo-v02';
   var state = null;
   var route = { view: 'dashboard', id: null, query: {} };
