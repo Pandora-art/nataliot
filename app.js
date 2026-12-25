@@ -106,7 +106,7 @@
   var Desktop = (window.NataliDesktop && window.NataliDesktop.isDesktop) ? window.NataliDesktop : null;
   var desktopInfo = null;
   var backupList = [];
-  var APP_VERSION_LABEL = Desktop ? (Desktop.version || '1.2.0') : '1.2.0';
+  var APP_VERSION_LABEL = Desktop ? (Desktop.version || '1.3.0') : '1.3.0';
   var STORE_KEY = 'nataliot-demo-v02';
   var state = null;
   var route = { view: 'dashboard', id: null, query: {} };
@@ -494,6 +494,7 @@
         '</a>' +
         '<nav class="side-nav" aria-label="Разделы программы">' + renderNav(ctx) + '</nav>' +
         '<div class="side-foot">' +
+          '<button type="button" class="nav-link nav-settings tut-side-btn" data-action="tut-open"><span class="nav-ico">' + icon('book', 18) + '</span><span class="nav-text">Обучение</span></button>' +
           '<a class="nav-link nav-settings' + (route.view === 'settings' ? ' is-active' : '') + '" href="#/settings"><span class="nav-ico">' + icon('settings', 18) + '</span><span class="nav-text">Настройки</span></a>' +
           '<div class="demo-plate"><span class="demo-dot"></span> Демо-режим · данные вымышленные</div>' +
           '<div class="user-card"><span class="avatar avatar-user">Н</span><span class="user-copy"><b>Наталья</b><span>моя госпожа</span></span></div>' +
@@ -504,6 +505,7 @@
         '<header class="topbar">' +
           '<div class="crumbs"><span class="crumb-root">Рабочее место</span><span class="crumb-sep">/</span><span class="crumb-current">' + esc(crumb) + '</span></div>' +
           '<div class="topbar-right">' +
+            '<button type="button" class="btn btn-ghost btn-sm tut-top-btn" data-action="tut-open" aria-label="Обучение" title="Интерактивное обучение">' + icon('book', 15) + '<span class="tut-top-label">Обучение</span></button>' +
             '<button type="button" class="ai-pill" data-action="toggle-ai">' + icon('message', 15) + '<span>DeepSeek</span></button>' +
             '<form class="top-search" id="globalSearchForm" role="search">' + icon('search', 15) +
               '<input id="globalSearch" type="search" placeholder="Найти работника…" aria-label="Найти работника" autocomplete="off">' +
@@ -3530,6 +3532,241 @@
     }, 30);
   }
 
+  /* ───────────────────────── Интерактивное обучение ───────────────────────── */
+  var tutRun = { active: false, list: [], i: 0, title: '', paused: false };
+
+  function tutEngine() { return window.NataliTutorial; }
+
+  function tutSteps() {
+    var D = window.NataliTutorialSteps;
+    return D && Array.isArray(D.steps) ? D.steps : [];
+  }
+
+  function tutProgress() {
+    if (!state.tutorial || typeof state.tutorial !== 'object') state.tutorial = { done: {}, shown: 0, started: '' };
+    if (!state.tutorial.done || typeof state.tutorial.done !== 'object') state.tutorial.done = {};
+    return state.tutorial;
+  }
+
+  function tutMark(id) {
+    if (!id) return;
+    var pr = tutProgress();
+    if (!pr.done[id]) { pr.done[id] = M.todayISO(); saveState(); }
+  }
+
+  function tutStart(list, title) {
+    var T = tutEngine();
+    if (!T || !list || !list.length) { toast('Курс обучения пуст.'); return; }
+    closeModal();
+    tutRun.active = true; tutRun.paused = false; tutRun.list = list.slice(); tutRun.i = 0; tutRun.title = title || 'Обучение';
+    tutGo();
+  }
+
+  function tutGo() {
+    if (!tutRun.active) return;
+    var step = tutRun.list[tutRun.i];
+    if (!step) { tutFinish(); return; }
+    var hash = step.hash || (step.view ? '#/' + step.view : '');
+    if (hash && location.hash !== hash) { try { history.replaceState(null, '', hash); } catch (e) { location.hash = hash; } }
+    render({ keepScroll: true });
+    setTimeout(tutDraw, 80);
+  }
+
+  function tutEl(selector) {
+    if (!selector) return null;
+    try { return document.querySelector(selector); } catch (e) { return null; }
+  }
+
+  function tutRemove() {
+    ['tut-box', 'tut-layer'].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
+  }
+
+  function tutDraw() {
+    if (!tutRun.active || tutRun.paused) return;
+    var step = tutRun.list[tutRun.i];
+    if (!step) return;
+    var T = tutEngine();
+    var target = tutEl(step.selector);
+    if (target && target.scrollIntoView) { try { target.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {} }
+    var rect = T && T.targetRect ? T.targetRect(target, 6) : null;
+    var vw = window.innerWidth || 1200, vh = window.innerHeight || 800;
+    var pos = T && T.cardPlacement ? T.cardPlacement(rect, vw, vh) : { left: 40, top: 80, width: 380, height: 240 };
+    var box = document.getElementById('tut-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'tut-box'; box.className = 'tut-box';
+      document.body.appendChild(box);
+    }
+    if (rect) {
+      box.style.display = '';
+      box.style.left = rect.left + 'px'; box.style.top = rect.top + 'px';
+      box.style.width = rect.width + 'px'; box.style.height = rect.height + 'px';
+    } else {
+      box.style.display = 'none';
+    }
+    var old = document.getElementById('tut-layer');
+    if (old) old.remove();
+    var layer = document.createElement('div');
+    layer.id = 'tut-layer'; layer.className = 'tut-layer';
+    layer.setAttribute('data-tut-step', step.id || '');
+    layer.setAttribute('data-tut-mode', step.mode || 'show');
+    layer.setAttribute('data-tut-index', String(tutRun.i));
+    layer.setAttribute('data-tut-total', String(tutRun.list.length));
+    var isFill = step.mode === 'fill';
+    var fillBox = isFill ? '<div class="tut-fill"><div class="tut-fill-label">Поле для тренировки · ' + esc(T.formatLabel ? T.formatLabel(step.format) : (step.format || 'текст')) + '</div>' +
+      '<input id="tut-fill-input" class="tut-fill-input" value="' + esc(step.example || '') + '" data-format="' + esc(step.format || 'text') + '" autocomplete="off" spellcheck="false">' +
+      '<div id="tut-fill-msg" class="tut-fill-msg">Введите значение и нажмите «Проверить» или Enter.</div></div>' : '';
+    var last = tutRun.i + 1 >= tutRun.list.length;
+    layer.innerHTML = '<div id="tut-card" class="tut-card" role="dialog" aria-label="Обучение: ' + esc(step.title || '') + '" style="left:' + pos.left + 'px;top:' + pos.top + 'px;width:' + pos.width + 'px">' +
+      '<div class="tut-kicker"><span>' + esc(tutRun.title || 'Обучение') + '</span><small>' + esc(T.stepLabel ? T.stepLabel(tutRun.i, tutRun.list) : ('Шаг ' + (tutRun.i + 1) + ' из ' + tutRun.list.length)) + '</small></div>' +
+      '<h2 class="tut-title">' + esc(step.title || '') + '</h2>' +
+      '<div class="tut-text">' + esc(step.text || '') + '</div>' +
+      (step.hint ? '<div class="tut-hint">' + esc(step.hint) + '</div>' : '') +
+      (!rect ? '<div class="tut-missing">' + esc(T.missingText ? T.missingText(step) : 'Элемент не найден на экране.') + '</div>' : '') +
+      fillBox +
+      '<div class="tut-actions">' +
+        (tutRun.i > 0 ? '<button type="button" class="btn btn-ghost btn-sm" data-action="tut-back">Назад</button>' : '') +
+        (isFill ? '<button type="button" class="btn btn-primary btn-sm" data-action="tut-fill-check">Проверить</button><button type="button" class="btn btn-ghost btn-sm" data-action="tut-next">Пропустить шаг</button>'
+          : step.mode === 'click' && target ? '<span class="tut-click-hint">▶ Нажмите на подсвеченное</span><button type="button" class="btn btn-ghost btn-sm" data-action="tut-next">Пропустить шаг</button>'
+          : '<button type="button" class="btn btn-primary btn-sm" data-action="tut-next">' + (last ? 'Завершить' : 'Дальше') + '</button>') +
+        '<button type="button" class="btn btn-ghost btn-sm" data-action="tut-pause">Пауза</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm tut-exit" data-action="tut-exit">Выйти</button>' +
+      '</div></div>';
+    document.body.appendChild(layer);
+    var cardEl = document.getElementById('tut-card');
+    if (cardEl && T && T.cardPlacement) {
+      var realH = Math.round(cardEl.getBoundingClientRect().height) || 240;
+      var fixed = T.cardPlacement(rect, vw, vh, realH);
+      cardEl.style.left = fixed.left + 'px'; cardEl.style.top = fixed.top + 'px';
+      cardEl.style.maxHeight = Math.max(160, vh - 32) + 'px';
+    }
+    tutMark(step.id);
+    if (isFill) {
+      var fi = document.getElementById('tut-fill-input');
+      if (fi) {
+        fi.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') { ev.preventDefault(); tutFillCheck(); }
+        });
+        setTimeout(function () { try { fi.focus(); fi.select(); } catch (e) {} }, 30);
+      }
+    }
+    if (step.mode === 'click' && target && !target.__tutBound) {
+      target.__tutBound = true;
+      target.addEventListener('click', function onHit() {
+        target.removeEventListener('click', onHit); target.__tutBound = false;
+        if (!tutRun.active || tutRun.list[tutRun.i] !== step) return;
+        setTimeout(function () { if (tutRun.i + 1 >= tutRun.list.length) tutFinish(); else { tutRun.i++; tutGo(); } }, 350);
+      }, { once: true });
+    }
+  }
+
+  function tutNext() {
+    if (!tutRun.active) return;
+    if (tutRun.i + 1 >= tutRun.list.length) { tutFinish(); return; }
+    tutRun.i++; tutGo();
+  }
+
+  function tutFillCheck() {
+    var step = tutRun.list[tutRun.i], T = tutEngine();
+    if (!tutRun.active || !step || step.mode !== 'fill' || !T || !T.validateFill) return;
+    var el = document.getElementById('tut-fill-input');
+    var msg = document.getElementById('tut-fill-msg');
+    var r = T.validateFill(el ? el.value : '', step.format);
+    if (!r.ok) {
+      if (msg) { msg.textContent = r.message; msg.classList.add('is-error'); }
+      if (el) { el.classList.add('is-error'); try { el.focus(); } catch (e) {} }
+      return;
+    }
+    if (msg) { msg.textContent = 'Верно: ' + r.value; msg.classList.remove('is-error'); msg.classList.add('is-ok'); }
+    if (el) { el.classList.remove('is-error'); el.classList.add('is-ok'); }
+    setTimeout(function () { if (!tutRun.active || tutRun.list[tutRun.i] !== step) return; tutNext(); }, 400);
+  }
+
+  function tutFinish() {
+    tutRun.active = false; tutRun.paused = false;
+    var pr = tutProgress(); pr.shown = (pr.shown || 0) + 1; saveState();
+    tutRemove();
+    render({ keepScroll: true });
+    toast('Обучение закончено. Повторить можно кнопкой «Обучение» вверху.');
+  }
+
+  function tutStop(reason) {
+    if (!tutRun.active) return;
+    tutRun.active = false; tutRun.paused = false;
+    tutRemove();
+    var host = modalHost();
+    if (host && host.classList.contains('is-open') && host.querySelector('.tut-picker-modal, .tut-pause-modal')) closeModal();
+    toast(reason === 'keyboard' ? 'Обучение остановлено клавишей Esc. Вернуться — кнопка «Обучение».' : 'Обучение остановлено. Вернуться — кнопка «Обучение».');
+  }
+
+  function tutPause() {
+    if (!tutRun.active) return;
+    tutRun.paused = true;
+    tutRemove();
+    openModal('<div class="modal tut-pause-modal" role="dialog" aria-modal="true" aria-labelledby="tutPauseTitle">' +
+      '<div class="modal-head"><div><div class="panel-kicker">Интерактивное обучение</div><h2 class="modal-title" id="tutPauseTitle">Пауза</h2></div></div>' +
+      '<div class="modal-body"><p class="settings-text">Шаг ' + (tutRun.i + 1) + ' из ' + tutRun.list.length + ' сохранён. Можно перевести дух и продолжить с того же места.</p>' +
+        '<div class="doc-submit-row"><button type="button" class="btn btn-primary" data-action="tut-resume">Продолжить обучение</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="tut-exit">Выйти из обучения</button></div></div></div>');
+  }
+
+  function tutResume() {
+    closeModal();
+    if (!tutRun.active) return;
+    tutRun.paused = false;
+    tutDraw();
+  }
+
+  function tutPickerHtml() {
+    var T = tutEngine();
+    var steps = tutSteps();
+    if (!T || !steps.length) return '<div class="modal"><div class="modal-body">' + emptyState('book', 'Курс обучения не найден', 'Проверьте файлы tutorial.js и tutorial-steps.js.') + '</div></div>';
+    var pr = tutProgress();
+    var tree = T.buildTree(steps);
+    var prog = T.progress(steps, pr.done);
+    var nextI = T.nextUnfinished(steps, pr.done);
+    var html = '<div class="modal tut-picker-modal" role="dialog" aria-modal="true" aria-labelledby="tutPickerTitle">' +
+      '<div class="modal-head"><div><div class="panel-kicker">Знакомство с НаталиОТ</div><h2 class="modal-title" id="tutPickerTitle">Интерактивное обучение</h2></div>' +
+        '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Закрыть обучение">' + icon('x', 20) + '</button></div>' +
+      '<div class="modal-body"><p class="settings-text">Курс из ' + prog.total + ' шагов, примерно ' + T.roundMinutes(T.estimate(steps).minutes) + ' минут. Он переключает разделы, подсвечивает нужный элемент и ждёт настоящего клика или проверяет введённое значение. Выйти можно в любой момент.</p>' +
+        '<div class="tut-progress"><div class="tut-progress-bar"><span style="width:' + prog.percent + '%"></span></div><b>' + prog.done + ' из ' + prog.total + ' шагов · ' + prog.percent + '%</b></div>' +
+        '<div class="tut-start-row"><button type="button" class="btn btn-primary" data-action="tut-run" data-tut="all">Полный курс · ≈ ' + T.roundMinutes(T.estimate(steps).minutes) + ' мин</button>' +
+          (prog.done ? '<button type="button" class="btn btn-soft" data-action="tut-run" data-tut="next">Продолжить с шага ' + (nextI + 1) + '</button>' : '') +
+        '</div>' +
+        '<div class="tut-section-label">Или выберите раздел</div>' +
+        '<div class="tut-sections">' + tree.map(function (sec, si) {
+          var p2 = T.progress(sec.items, pr.done);
+          return '<div class="tut-section-row"><div><b>' + esc(sec.title) + '</b><small>' + sec.items.length + ' шагов · ≈ ' + T.roundMinutes(sec.minutes) + ' мин · пройдено ' + p2.percent + '%</small></div>' +
+            '<button type="button" class="btn btn-xs btn-ghost" data-action="tut-run" data-tut="sec" data-index="' + si + '">Начать</button></div>';
+        }).join('') + '</div>' +
+        '<div class="settings-note">Прогресс хранится в данных НаталиОТ. Обучение не меняет работников и сроки — только показывает интерфейс.</div>' +
+      '</div></div>';
+    return html;
+  }
+
+  function tutOpenPicker() {
+    if (tutRun.active) return;
+    openModal(tutPickerHtml());
+  }
+
+  function tutStartFromControl(el) {
+    var T = tutEngine();
+    var steps = tutSteps();
+    var mode = el.getAttribute('data-tut') || 'all';
+    if (!T || !steps.length) { toast('Курс обучения пуст.'); return; }
+    if (mode === 'sec') {
+      var sec = T.buildTree(steps)[Number(el.getAttribute('data-index')) || 0];
+      if (sec) tutStart(sec.items, sec.title);
+      return;
+    }
+    if (mode === 'next') {
+      var i = T.nextUnfinished(steps, tutProgress().done);
+      tutStart(steps.slice(i), 'Продолжение курса');
+      return;
+    }
+    tutStart(steps, 'Полный курс');
+  }
+
   function showFormError(form, message) {
     var box = form.querySelector('.form-error');
     if (box) box.textContent = message;
@@ -4125,7 +4362,15 @@
     var el = t.closest('[data-action]');
     if (!el) return;
     var action = el.getAttribute('data-action');
-    if (action === 'close-modal') closeModal();
+    if (action === 'tut-open') tutOpenPicker();
+    else if (action === 'tut-run') tutStartFromControl(el);
+    else if (action === 'tut-next') tutNext();
+    else if (action === 'tut-back') { if (tutRun.active && tutRun.i > 0) { tutRun.i--; tutGo(); } }
+    else if (action === 'tut-fill-check') tutFillCheck();
+    else if (action === 'tut-pause') tutPause();
+    else if (action === 'tut-resume') tutResume();
+    else if (action === 'tut-exit') tutStop('button');
+    else if (action === 'close-modal') closeModal();
     else if (action === 'open-complete') openCompleteModal(el.getAttribute('data-type'), el.getAttribute('data-id'), el.getAttribute('data-rec'));
     else if (action === 'new-worker') openWorkerModal();
     else if (action === 'reset-demo') resetDemo();
@@ -4321,6 +4566,11 @@
   }
 
   function handleKeydown(e) {
+    if (e.key === 'Escape' && tutRun.active) {
+      e.preventDefault();
+      tutStop('keyboard');
+      return;
+    }
     if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === 'k') {
       var input = document.getElementById('globalSearch');
       if (input) {
@@ -4560,7 +4810,8 @@
     document.addEventListener('click', handleClick);
     document.addEventListener('keydown', handleKeydown);
     document.addEventListener('submit', handleSubmit);
-    window.addEventListener('hashchange', function () { render(); });
+    window.addEventListener('hashchange', function () { render(); if (tutRun.active && !tutRun.paused) setTimeout(tutDraw, 80); });
+    window.addEventListener('resize', function () { if (tutRun.active && !tutRun.paused) tutDraw(); });
     render();
     if ((Desktop && !hadSaved) || migratedRole) saveState();
     maybeShowWelcome();

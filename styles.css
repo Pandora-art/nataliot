@@ -1100,6 +1100,48 @@ body.paper-open { overflow: hidden; }
 .worker-print-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 13px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: #FFF8EE; }
 .worker-print-label { display: inline-flex; align-items: center; gap: 5px; margin-right: 3px; color: var(--copper-deep); font-size: 10px; font-weight: 700; white-space: nowrap; }
 @media (max-width: 600px) { .worker-print-bar { gap: 5px; padding: 8px 9px; } .worker-print-bar .btn { white-space: normal; text-align: left; } }
+
+/* Интерактивное обучение */
+.tut-side-btn { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; font-family: inherit; }
+.tut-top-btn { white-space: nowrap; }
+.tut-box { position: fixed; z-index: 10090; display: block; pointer-events: none; border: 3px solid #D69A59; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(25, 18, 12, .66), 0 8px 28px rgba(0, 0, 0, .28); transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
+.tut-layer { position: fixed; inset: 0; z-index: 10091; pointer-events: none; font-family: var(--font-body); }
+.tut-card { position: absolute; box-sizing: border-box; padding: 16px 18px; overflow-y: auto; pointer-events: auto; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 20px 55px rgba(20, 12, 6, .34); }
+.tut-kicker { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--muted); font-family: var(--font-mono); font-size: 8.5px; line-height: 1.35; letter-spacing: .05em; text-transform: uppercase; }
+.tut-kicker small { flex: none; color: #8C6A47; font-family: var(--font-body); font-size: 9px; letter-spacing: 0; text-transform: none; }
+.tut-title { margin: 7px 0 6px; color: var(--ink); font-family: var(--font-display); font-size: 20px; font-weight: 500; line-height: 1.2; }
+.tut-text { color: var(--ink-2); font-size: 12px; line-height: 1.58; }
+.tut-hint { margin-top: 10px; padding: 8px 10px; border-left: 3px solid #7A9A7A; border-radius: 6px; background: #EEF4EB; color: #3F5B3C; font-size: 10.5px; line-height: 1.5; }
+.tut-missing { margin-top: 10px; padding: 8px 10px; border-left: 3px solid #CE9854; border-radius: 6px; background: #FFF4E2; color: #7B5525; font-size: 10.5px; line-height: 1.5; }
+.tut-fill { margin-top: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: #FBF4EA; }
+.tut-fill-label { margin-bottom: 5px; color: var(--muted); font-size: 9.5px; }
+.tut-fill-input { display: block; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: #FFFDF8; color: var(--ink); font-family: var(--font-mono); font-size: 11px; }
+.tut-fill-input:focus { outline: 2px solid rgba(184, 115, 51, .25); border-color: var(--copper); }
+.tut-fill-input.is-error { border-color: #B5543D; }
+.tut-fill-input.is-ok { border-color: #64825F; }
+.tut-fill-msg { margin-top: 6px; color: var(--muted); font-size: 9.5px; line-height: 1.4; }
+.tut-fill-msg.is-error { color: #A23F2C; }
+.tut-fill-msg.is-ok { color: #41603D; }
+.tut-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 13px; }
+.tut-actions .tut-exit { margin-left: auto; }
+.tut-click-hint { align-self: center; color: #446443; font-size: 10px; }
+.tut-picker-modal { width: min(780px, 100%); }
+.tut-progress { display: flex; align-items: center; gap: 10px; margin: 11px 0; color: var(--ink-2); font-size: 10px; }
+.tut-progress-bar { flex: 1; height: 7px; overflow: hidden; border-radius: 99px; background: #F0E1CF; }
+.tut-progress-bar span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #CD9B62, #A86735); }
+.tut-start-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 11px 0 14px; }
+.tut-section-label { margin-bottom: 6px; color: var(--muted); font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .07em; text-transform: uppercase; }
+.tut-sections { margin-bottom: 12px; border-top: 1px solid var(--line); }
+.tut-section-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tut-section-row b { display: block; color: var(--ink-2); font-size: 11px; }
+.tut-section-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 9.5px; }
+@media (max-width: 640px) {
+  .tut-top-label { display: none; }
+  .tut-card { padding: 13px 14px; }
+  .tut-title { font-size: 18px; }
+  .tut-text { font-size: 11.5px; }
+  .tut-actions .tut-exit { margin-left: 0; }
+}
 @media (max-width: 1000px) {
   .program-layout { grid-template-columns: 1fr; }
   .program-side { order: -1; }
