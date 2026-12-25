@@ -2193,12 +2193,114 @@
     ].join('\n');
   }
 
+  var AI_SCENARIOS = [
+    { id: 'day', title: 'План на сегодня', tag: 'Приоритеты', desc: '5–7 действий по срокам и просрочкам',
+      instruction: 'Ты — помощник специалиста по охране труда. Составь для меня план работы на сегодня из 5–7 конкретных действий. Опирайся только на данные ниже: не выдумывай сроки, документы и нормативные номера. Сначала — просроченное и допуск, затем ближайшие 7 дней и производственный контроль. Для каждого действия укажи, что сделать и какой документ подготовить. В конце перечисли, какие данные нужно уточнить. Не давай юридических гарантий.' },
+    { id: 'letter', title: 'Письмо мастеру', tag: 'Эскалация', desc: 'Просрочки по участкам и что требуется',
+      instruction: 'Ты — помощник специалиста по охране труда. Подготовь короткое деловое письмо мастеру или руководителю о состоянии охраны труда. В письме: 3 главные проблемы из данных ниже, что конкретно требуется от адресата и к какому сроку. Без запугивания и без медицинских диагнозов; говори только о сроках, документах и допуске. Не придумывай факты. Тон — уважительный, по делу.' },
+    { id: 'git', title: 'Подготовка к проверке', tag: 'ГИТ и аудит', desc: 'Чек-лист по вашим документам и журналам',
+      instruction: 'Ты — помощник специалиста по охране труда. Составь чек-лист подготовки к проверке на основании данных ниже. Раздели: что уже есть, что нужно проверить или подтянуть в первую очередь, что запросить у руководителей. Не ссылайся на конкретные статьи и номера НПА, если они не приведены; лучше сформулируй, что проверить по актуальной редакции. Отметь приоритеты: критично / важно / позже.' },
+    { id: 'training', title: 'Обучение и медосмотры', tag: 'План на 30 дней', desc: 'Проект графика по подразделениям',
+      instruction: 'Ты — помощник специалиста по охране труда. Составь проект плана обучения и медосмотров на ближайшие 30 дней на основе данных ниже. Сгруппируй по подразделениям; укажи, кого и когда направить и какие данные запросить у кадров. Не добавляй вымышленных работников и не выдумывай даты, которых нет в данных.' },
+    { id: 'ppe', title: 'Нормы СИЗ', tag: 'Нормы и сроки', desc: 'Где риски и что уточнить по ЕТН',
+      instruction: 'Ты — помощник специалиста по охране труда. Проверь перечень норм СИЗ и периодичности из данных ниже. Найди возможные расхождения, риски для сроков выдачи и пробелы, которые нужно уточнить по действующим ЕТН и локальным актам. Не утверждай нормы как окончательные; дай список вопросов для проверки.' },
+    { id: 'protocol', title: 'Проверка протокола', tag: 'Документы', desc: 'Что сверить перед подписанием',
+      instruction: 'Ты — помощник специалиста по охране труда. Помоги проверить проект протокола проверки знаний. Ниже — текущие версии шаблонов и сводка. Составь чек-лист: что сверить с локальными актами, программой обучения, составом комиссии, перечнем вопросов и результатами проверки. Не придумывай факты и не давай гарантий юридической силы.' }
+  ];
+
+  var aiScenarioId = 'day';
+  var aiScenarioIncludeNames = false;
+
+  function aiScenarioList() {
+    var list = AI_SCENARIOS.slice();
+    var emp = route.view === 'workers' ? findEmployee(route.id) : null;
+    if (emp) {
+      list.unshift({ id: 'worker', title: 'О работнике: ' + emp.fullName, tag: 'Карточка', desc: 'Комплект требований и что запросить',
+        instruction: 'Ты — помощник специалиста по охране труда. Разбери комплект обязательных требований работника по данным ниже. Скажи, что требует внимания в первую очередь, какие отметки и документы запросить, что проверить до допуска. Не делай медицинских выводов и не придумывай факты.' });
+    }
+    return list;
+  }
+
+  function aiScenarioContext(selectedEmp) {
+    var today = M.todayISO();
+    if (selectedEmp) {
+      var rows = M.buildDeadlines([selectedEmp], state.workplaces, today).filter(function (d) {
+        return d.subjectType === 'employee' && d.subjectId === selectedEmp.id;
+      });
+      var lines = [
+        'Работник: ' + selectedEmp.fullName,
+        'Должность: ' + selectedEmp.position + '. Подразделение: ' + selectedEmp.unit + '.',
+        'Дата приёма: ' + M.fmtDate(selectedEmp.hireDate) + '.',
+        'Требования и сроки:'
+      ];
+      rows.forEach(function (d) {
+        lines.push('- ' + d.title + ' — ' + (d.completedAt ? 'отмечено ' + M.fmtDate(d.completedAt) : 'не отмечено') +
+          ', срок ' + M.fmtDate(d.due) + ', ' + d.status.label + '.');
+      });
+      return lines.join('\n');
+    }
+    var lines2 = [buildMorningSummaryText()];
+    lines2.push('');
+    lines2.push('Текущие шаблоны: перечень вопросов Б — версия ' + questionTemplate('Б').version + ' (' + questionTemplate('Б').status + '); бланк личной карточки СИЗ — версия ' + formTemplate('ppe-card').version + ' (' + formTemplate('ppe-card').status + ').');
+    return lines2.join('\n');
+  }
+
+  function anonymizeAiText(text) {
+    (state.employees || []).forEach(function (e, i) {
+      text = text.split(e.fullName).join('Работник ' + (i + 1));
+    });
+    return text;
+  }
+
+  function buildAiScenarioPrompt(id) {
+    var list = aiScenarioList();
+    var sc = list.filter(function (x) { return x.id === id; })[0] || list[0];
+    var emp = sc.id === 'worker' && route.view === 'workers' ? findEmployee(route.id) : null;
+    var context = aiScenarioContext(emp);
+    if (!aiScenarioIncludeNames) context = anonymizeAiText(context);
+    var namesNote = aiScenarioIncludeNames ? 'ФИО приведены полностью.' : 'ФИО работников обезличены (Работник 1, Работник 2…).';
+    return 'Запрос к DeepSeek: ' + sc.title + '\n\n' + sc.instruction + '\n\n' + namesNote + '\n\n--- Данные из НаталиОТ на ' + M.fmtDate(M.todayISO()) + ' ---\n' + context;
+  }
+
+  function openAiScenarios(preferredId) {
+    var list = aiScenarioList();
+    var wanted = preferredId || aiScenarioId || (route.view === 'workers' ? 'worker' : 'day');
+    var sc = list.filter(function (x) { return x.id === wanted; })[0] || list[0];
+    aiScenarioId = sc.id;
+    var cards = list.map(function (x) {
+      return '<button type="button" class="ai-scenario-btn' + (x.id === sc.id ? ' is-active' : '') + '" data-action="ai-scenario" data-scene="' + esc(x.id) + '">' +
+        '<span class="ai-scenario-tag">' + esc(x.tag) + '</span><b>' + esc(x.title) + '</b><small>' + esc(x.desc) + '</small></button>';
+    }).join('');
+    var questionHost = !!document.getElementById('aiQuestion');
+    var html = '<div class="modal ai-scenario-modal" role="dialog" aria-modal="true" aria-label="Сценарии запросов к DeepSeek">' +
+      '<div class="modal-head"><div><div class="panel-kicker">DeepSeek · готовые запросы</div><h2 class="modal-title">Сценарии запросов</h2></div>' +
+        '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Закрыть сценарии">' + icon('x', 20) + '</button></div>' +
+      '<div class="modal-body">' +
+        '<p class="settings-text">Выберите задачу — программа соберёт запрос из сегодняшних сроков, допуска и производственных журналов. Запрос можно отредактировать. Он никуда не отправляется, пока вы сами не вставите его в DeepSeek.</p>' +
+        '<div class="ai-scenario-grid">' + cards + '</div>' +
+        '<label class="check-row check-row-single"><input type="checkbox" id="aiScenarioNames"' + (aiScenarioIncludeNames ? ' checked' : '') + '><span class="check-box"></span><span class="check-copy"><b>Указывать ФИО полностью</b><small>По умолчанию имена заменяются на «Работник 1», «Работник 2»… Медицинские диагнозы в запрос не попадают в любом случае.</small></span></label>' +
+        '<label class="field"><span>Запрос для DeepSeek <em>можно отредактировать перед копированием</em></span><textarea id="aiScenarioText" rows="14" spellcheck="false">' + esc(buildAiScenarioPrompt(sc.id)) + '</textarea></label>' +
+        '<div class="form-error" role="alert"></div>' +
+        '<div class="doc-submit-row"><button type="button" class="btn btn-primary" data-action="copy-ai-scenario">' + icon('copy', 15) + ' Скопировать запрос</button>' +
+          (questionHost ? '<button type="button" class="btn btn-ghost" data-action="ai-scenario-to-question">' + icon('arrow-right', 15) + ' Вставить в вопрос' + '</button>' : '') +
+          '<span class="doc-submit-note">Затем вставьте запрос в окно DeepSeek: ⌘V / Ctrl+V.</span></div>' +
+      '</div></div>';
+    openModal(html);
+    var cb = document.getElementById('aiScenarioNames');
+    if (cb) cb.addEventListener('change', function () {
+      aiScenarioIncludeNames = cb.checked;
+      var ta = document.getElementById('aiScenarioText');
+      if (ta) ta.value = buildAiScenarioPrompt(aiScenarioId);
+    });
+  }
+
   function aiDockHtml() {
     if (Desktop) {
       return '<div class="ai-backdrop" data-action="close-ai" aria-hidden="true"></div>' +
         '<aside class="ai-dock ai-dock-native" role="dialog" aria-label="Окно DeepSeek">' +
           '<div class="ai-head"><div class="ai-brand">' + logoMark(30) + '<div><b>DeepSeek</b><span>официальный чат · ваш вход</span></div></div>' +
             '<div class="ai-head-actions">' +
+              '<button type="button" class="ai-open-out" data-action="ai-scenarios" title="Готовые запросы для DeepSeek">' + icon('sparkles', 15) + '<span>Сценарии</span></button>' +
               '<button type="button" class="ai-open-out" data-action="ai-open-external" title="Открыть DeepSeek в браузере">' + icon('message', 15) + '<span>В браузере</span></button>' +
               '<button type="button" class="icon-btn" data-action="close-ai" aria-label="Закрыть окно DeepSeek">' + icon('x', 20) + '</button>' +
             '</div></div>' +
@@ -2225,7 +2327,8 @@
     return '<div class="ai-backdrop" data-action="close-ai" aria-hidden="true"></div>' +
       '<aside class="ai-dock" role="dialog" aria-label="Окно DeepSeek">' +
         '<div class="ai-head"><div class="ai-brand">' + logoMark(30) + '<div><b>DeepSeek</b><span>официальный чат · ваш вход</span></div></div>' +
-          '<button type="button" class="icon-btn" data-action="close-ai" aria-label="Закрыть окно DeepSeek">' + icon('x', 20) + '</button></div>' +
+          '<div class="ai-head-actions"><button type="button" class="ai-open-out" data-action="ai-scenarios" title="Готовые запросы для DeepSeek">' + icon('sparkles', 15) + '<span>Сценарии</span></button>' +
+          '<button type="button" class="icon-btn" data-action="close-ai" aria-label="Закрыть окно DeepSeek">' + icon('x', 20) + '</button></div></div>' +
         '<div class="ai-body">' +
           '<div class="ai-note">' + icon('info', 16) + '<span>В веб-версии PWA сайт DeepSeek не разрешает встраивать себя в iframe. Он открывается в соседнем окне. В Electron-версии это будет настоящее окно справа — со своим входом и без хранения вашего пароля программой.</span></div>' +
           '<a class="btn btn-primary ai-open-link" href="https://chat.deepseek.com/" target="_blank" rel="noopener noreferrer">' + icon('message', 16) + ' Открыть DeepSeek <span aria-hidden="true">↗</span></a>' +
@@ -3761,6 +3864,23 @@
     else if (action === 'ai-open-external') {
       if (Desktop) Desktop.openExternal('https://chat.deepseek.com/').catch(function () { toast('Не удалось открыть браузер.'); });
       else window.open('https://chat.deepseek.com/', '_blank', 'noopener');
+    }
+    else if (action === 'ai-scenarios') openAiScenarios();
+    else if (action === 'ai-scenario') openAiScenarios(el.getAttribute('data-scene'));
+    else if (action === 'copy-ai-scenario') {
+      var sat = document.getElementById('aiScenarioText');
+      if (sat && sat.value.trim()) copyText(sat.value, 'Запрос скопирован — вставьте его в окно DeepSeek.');
+      else toast('Текст запроса пуст.');
+    }
+    else if (action === 'ai-scenario-to-question') {
+      var sat2 = document.getElementById('aiScenarioText');
+      var aq = document.getElementById('aiQuestion');
+      if (sat2 && aq) {
+        aq.value = sat2.value;
+        closeModal();
+        aq.focus();
+        toast('Запрос перенесён в поле вопроса.');
+      }
     }
     else if (action === 'ai-show-window') {
       var stShow = document.getElementById('aiWebStatus');
